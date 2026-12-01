@@ -358,7 +358,9 @@ def category_to_tags(command, argv):
 
     # register entryparsers so that we parse all possible file types.
     data["extensions"] = tools.run_callback("entryparser",
-                                            {"txt": blosxom_entry_parser},
+                                            {tools.get_entry_extension(
+                                                config.py):
+                                             blosxom_entry_parser},
                                             mappingfunc=lambda x, y: y,
                                             defaultfunc=lambda x: x)
 

@@ -553,7 +553,8 @@ def walk(request, root='.', recurse=0, pattern='', return_folders=0):
     # expand pattern
     if not pattern:
         ext = request.get_data()['extensions']
-        pattern = re.compile(r'.*\.(' + '|'.join(list(ext.keys())) + r')$')
+        pattern = re.compile(
+            r'.*\.(' + '|'.join(re.escape(e) for e in ext) + r')$')
 
     ignore = request.get_configuration().get("ignore_directories", None)
     if isinstance(ignore, str):
@@ -657,6 +658,25 @@ def filestat(request, filename):
     filestat_cache[filename] = timetuple
 
     return timetuple
+
+
+def get_entry_extension(config):
+    """
+    Returns the file extension of the entries that Pyblosxom's own
+    entry parser handles: the ``entryext`` setting, without a leading
+    dot.
+
+    :param config: the configuration dict
+
+    :returns: the extension (string) without the dot; ``"txt"`` if
+              ``entryext`` isn't set or isn't usable.
+    """
+    ext = config.get("entryext")
+    if isinstance(ext, str):
+        ext = ext.lstrip(".")
+        if ext:
+            return ext
+    return "txt"
 
 
 def what_ext(extensions, filepath):

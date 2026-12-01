@@ -108,8 +108,7 @@ class Pyblosxom:
 
         # entryparser callback is run here first to allow other
         # plugins register what file extensions can be used
-        # the extensions are kept without the dot
-        entry_ext = config.get("entryext", "txt").lstrip(".")
+        entry_ext = tools.get_entry_extension(config)
         data['extensions'] = tools.run_callback("entryparser",
                                                 {entry_ext:
                                                    blosxom_entry_parser},

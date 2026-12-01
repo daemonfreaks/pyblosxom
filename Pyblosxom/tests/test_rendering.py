@@ -12,6 +12,7 @@
 import io
 import os
 
+from Pyblosxom import plugin_utils, tools
 from Pyblosxom.pyblosxom import Pyblosxom
 from Pyblosxom.tests import UnitTestBase
 
@@ -20,6 +21,13 @@ class TestRendering(UnitTestBase):
     def setUp(self):
         UnitTestBase.setUp(self)
         self.datadir = os.path.join(self.get_temp_dir(), "entries")
+
+        # a request replaces the configuration and the plugins that
+        # these modules hold; put them back for the other tests
+        self.addCleanup(setattr, tools, "_config", tools._config)
+        for name in ("plugins", "callbacks", "bad_plugins"):
+            self.addCleanup(setattr, plugin_utils, name,
+                            getattr(plugin_utils, name))
 
     def write_entry(self, filename, title="First post", body="Hello there"):
         os.makedirs(self.datadir, exist_ok=True)
@@ -75,6 +83,26 @@ class TestRendering(UnitTestBase):
         self.eq_(status, "200 OK")
         self.assertIn("Blx entry", body)
         self.assertNotIn("Text entry", body)
+
+    def test_entryext_that_cannot_be_used(self):
+        self.write_entry("first.txt", title="Text entry")
+        for value in (None, "", ".", 42):
+            status, body = self.render(entryext=value)
+            self.eq_(status, "200 OK", repr(value))
+            self.assertIn("Text entry", body, repr(value))
+
+    def test_entryext_is_not_a_regular_expression(self):
+        self.write_entry("first.t+t", title="Plus entry")
+        self.write_entry("second.ttt", title="Other entry")
+
+        status, body = self.render(entryext="t+t")
+        self.eq_(status, "200 OK")
+        self.assertIn("Plus entry", body)
+        self.assertNotIn("Other entry", body)
+
+        # this isn't a valid regular expression
+        status, body = self.render(entryext="[")
+        self.eq_(status, "404 Not Found")
 
     def test_entryext_with_leading_dot(self):
         self.write_entry("first.txt", title="Text entry")
