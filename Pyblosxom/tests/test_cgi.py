@@ -51,6 +51,8 @@ class TestCGI(UnitTestBase):
     def setUp(self):
         UnitTestBase.setUp(self)
         tempdir = self.get_temp_dir()
+        # tearDown isn't run if setUp fails
+        self.addCleanup(self.tearDown)
         self.blogdir = os.path.join(tempdir, "blog")
         # run everything from a directory that is neither the blog nor
         # the source tree
@@ -62,7 +64,7 @@ class TestCGI(UnitTestBase):
         subprocess.run([sys.executable, "-c", CREATE_BLOG,
                         "create", "--quiet", self.blogdir],
                        cwd=self.cwd, env=env, check=True,
-                       stdout=subprocess.DEVNULL)
+                       stdout=subprocess.DEVNULL, timeout=60)
 
         self.script = os.path.join(self.blogdir, "pyblosxom.cgi")
 
@@ -164,10 +166,34 @@ class TestCGI(UnitTestBase):
         self.assertIn(JAPANESE * 2, text)
 
     def test_https_base_url(self):
-        status, headers, body = self.parse_response(
-            self.run_cgi(extra_env={"HTTPS": "on"}))
-        self.assertEqual(status, "200 OK")
-        self.assertIn(b"https://localhost/blog/pyblosxom.cgi", body)
+        # base_url isn't set in the config, so the links are built
+        # from the scheme of the request
+        for value in ("on", "yes", "1"):
+            status, headers, body = self.parse_response(
+                self.run_cgi(extra_env={"HTTPS": value}))
+            self.assertEqual(status, "200 OK")
+            self.assertIn(b"https://localhost/blog/pyblosxom.cgi", body)
+
+        status, headers, body = self.parse_response(self.run_cgi())
+        self.assertIn(b"http://localhost/blog/pyblosxom.cgi", body)
+        self.assertNotIn(b"https://", body)
+
+    def test_executable_bit_respects_umask(self):
+        if os.name != "posix":
+            self.skipTest("POSIX permissions only")
+        blogdir = os.path.join(self.get_temp_dir(), "blog2")
+        env = base_environ()
+        env["PYTHONPATH"] = CODEBASE
+        subprocess.run([sys.executable, "-c",
+                        "import os\nos.umask(0o017)\n" + CREATE_BLOG,
+                        "create", "--quiet", blogdir],
+                       cwd=self.cwd, env=env, check=True,
+                       stdout=subprocess.DEVNULL, timeout=60)
+        mode = stat.S_IMODE(os.stat(os.path.join(blogdir,
+                                                 "pyblosxom.cgi")).st_mode)
+        # readable by owner and group, but the umask takes the
+        # executable bit away from the group
+        self.assertEqual(mode, 0o760)
 
     def test_without_request_method_runs_test_command(self):
         env = base_environ()
