@@ -128,7 +128,7 @@ else.
 Requirements
 ============
 
-* Python 2.5 or higher---does not work with Python 3 or higher
+* Python 3.11 or higher
 * (optional) Sphinx for building documentation
 * (optional) other things depending on what plugins you install
 

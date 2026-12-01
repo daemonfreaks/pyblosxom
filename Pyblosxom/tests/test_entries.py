@@ -50,7 +50,6 @@ class TestEntryBase(UnitTestBase):
         # set_time takes local time, and results depend on time zone.
         self.__force_tz()
         e.set_time(TIME1)
-        self.__restore_tz()
         for mem in (("timetuple", TIME1),
                     ("mtime", 1216659107.0),
                     ("ti", "12:51"),
@@ -69,25 +68,33 @@ class TestEntryBase(UnitTestBase):
     def test_set_time_leaves_locale_alone(self):
         """set_time() must not change the locale of the process: the
         blog's locale is set once at startup from the config."""
-        before = locale.setlocale(locale.LC_ALL)
+        old_locale = locale.setlocale(locale.LC_ALL)
+        self.addCleanup(locale.setlocale, locale.LC_ALL, old_locale)
+
+        # Start from a known locale, so that the result doesn't depend
+        # on what the tests that ran before this one left behind.
+        locale.setlocale(locale.LC_ALL, "C")
         e = EntryBase(req_())
         e.set_time(TIME1)
-        self.eq_(locale.setlocale(locale.LC_ALL), before)
+        self.eq_(locale.setlocale(locale.LC_ALL), "C")
 
-    def test_rfc822date_does_not_depend_on_locale(self):
-        old_locale = locale.setlocale(locale.LC_TIME)
+    def test_set_time_under_non_english_locale(self):
+        old_locale = locale.setlocale(locale.LC_ALL)
+        self.addCleanup(locale.setlocale, locale.LC_ALL, old_locale)
         try:
-            try:
-                locale.setlocale(locale.LC_TIME, "ja_JP.UTF-8")
-            except locale.Error:
-                self.skipTest("ja_JP.UTF-8 locale is not available")
-            e = EntryBase(req_())
-            self.__force_tz()
-            e.set_time(TIME1)
-            self.__restore_tz()
-            self.eq_(e["rfc822date"], "Mon, 21 Jul 2008 16:51 GMT")
-        finally:
-            locale.setlocale(locale.LC_TIME, old_locale)
+            locale.setlocale(locale.LC_TIME, "ja_JP.UTF-8")
+        except locale.Error:
+            self.skipTest("ja_JP.UTF-8 locale is not available")
+        in_effect = locale.setlocale(locale.LC_ALL)
+
+        e = EntryBase(req_())
+        self.__force_tz()
+        e.set_time(TIME1)
+
+        # rfc822date is in English whatever the locale is ...
+        self.eq_(e["rfc822date"], "Mon, 21 Jul 2008 16:51 GMT")
+        # ... and the locale is still the one that was in effect.
+        self.eq_(locale.setlocale(locale.LC_ALL), in_effect)
 
     def test_dictlike(self):
         e = EntryBase(req_())
@@ -152,7 +159,6 @@ class TestEntryBase(UnitTestBase):
         # rfc822date which is UTC.  Result depends on time zone.
         self.__force_tz()
         e = generate_entry(req_(), {"foo": "bar"}, "entry body", TIME1)
-        self.__restore_tz()
 
         self.eq_(e["foo"], "bar")
         self.eq_(e["body"], "entry body")
@@ -169,11 +175,12 @@ class TestEntryBase(UnitTestBase):
 
     def __force_tz(self):
         """
-        Force time zone to 'US/Eastern'.
+        Force time zone to US Eastern time, until the end of the test.
 
         Some of the above tests are time zone dependent.
         """
         self.__tz = environ.get('TZ')
+        self.addCleanup(self.__restore_tz)
         environ['TZ'] = 'EST5EDT,M3.2.0,M11.1.0'
         time.tzset()
 
