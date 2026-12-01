@@ -390,6 +390,23 @@ Blog configuration
          py["flavourdir"] = "e:/blog/flavours/"
 
 
+.. py:data:: entryext
+
+   (optional) string; defaults to ``"txt"``
+
+   This is the file extension of the entry files that Pyblosxom reads
+   with its own entry parser.
+
+   For example, if you wanted to name your entries ``something.blx``
+   rather than ``something.txt``, then you would set ``entryext`` like
+   this::
+
+      py["entryext"] = "blx"
+
+   Files in your datadir with other extensions are ignored, unless you
+   use an entry parser plugin that handles them.
+
+
 .. py:data:: default_flavour
 
    (optional) string; defaults to ``"html"``
