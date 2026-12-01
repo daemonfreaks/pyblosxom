@@ -15,7 +15,6 @@ setup and default handlers are defined here.
 
 
 # Python imports
-import cgi
 import locale
 import os
 import sys
@@ -29,6 +28,7 @@ from Pyblosxom import __version__
 from Pyblosxom import crashhandling
 from Pyblosxom import tools
 from Pyblosxom import plugin_utils
+from Pyblosxom.forms import parse_form
 
 
 VERSION = __version__
@@ -575,7 +575,7 @@ class Request(object):
         self.seek = self._in.seek
         self.tell = self._in.tell
 
-        # this holds the FieldStorage instance.
+        # this holds the Form instance.
         # initialized when request.get_form is called the first time
         self._form = None
 
@@ -637,9 +637,7 @@ class Request(object):
     getResponse = tools.deprecated_function(get_response)
 
     def _getform(self):
-        form = cgi.FieldStorage(fp=self._in,
-                                environ=self._http,
-                                keep_blank_values=0)
+        form = parse_form(self._in, self._http, keep_blank_values=False)
         # rewind the input buffer
         self._in.seek(0)
         return form
@@ -649,7 +647,9 @@ class Request(object):
         ``form`` instance is created only when requested to prevent
         overhead and unnecessary consumption of the input stream.
 
-        :returns: a ``cgi.FieldStorage`` instance.
+        :returns: a :class:`Pyblosxom.forms.Form` instance.  It can
+            be used like the ``cgi.FieldStorage`` instance that this
+            method returned in the past.
         """
         if self._form is None:
             self._form = self._getform()

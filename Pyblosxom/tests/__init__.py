@@ -15,8 +15,8 @@ data structures for useful testing plugins.
 """
 
 from Pyblosxom import pyblosxom, tools, entries
+from Pyblosxom.forms import parse_form
 from Pyblosxom.renderers.blosxom import Renderer
-import cgi
 import io
 import os
 import os.path
@@ -291,7 +291,7 @@ class PluginTest(unittest.TestCase):
         tmpdata = bytes(tmpdata, 'utf-8')
         input_ = io.BytesIO(tmpdata)
 
-        self.request._form = cgi.FieldStorage(fp=input_, environ=self.environ)
+        self.request._form = parse_form(input_, self.environ)
 
     def set_form_data(self, args):
         """Clears the request's form data, then adds the given
