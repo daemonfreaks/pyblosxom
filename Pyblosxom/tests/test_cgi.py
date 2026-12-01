@@ -1,0 +1,184 @@
+#######################################################################
+# This file is part of Pyblosxom.
+#
+# Copyright (C) 2026 by the Pyblosxom team.  See AUTHORS.
+#
+# Pyblosxom is distributed under the MIT license.  See the file
+# LICENSE for distribution details.
+#######################################################################
+
+"""Tests that run the ``pyblosxom.cgi`` script made by
+``pyblosxom-cmd create`` the way a web server runs a CGI script.
+"""
+
+import os
+import stat
+import subprocess
+import sys
+
+import Pyblosxom
+from Pyblosxom.tests import UnitTestBase
+
+# The directory that holds the Pyblosxom package.
+CODEBASE = os.path.dirname(os.path.dirname(os.path.abspath(Pyblosxom.__file__)))
+
+CREATE_BLOG = ("import sys\n"
+               "from Pyblosxom.commandline import command_line_handler\n"
+               "sys.exit(command_line_handler('pyblosxom-cmd', sys.argv))\n")
+
+JAPANESE = "日本語の記事"
+
+
+def base_environ():
+    """A small environment that does not depend on the caller's.
+
+    The locale is fixed to C and Python's text streams to ASCII, so a
+    response that went through a text stream instead of being written
+    as bytes fails loudly on non-ASCII content.
+    """
+    env = {"PATH": os.environ.get("PATH", os.defpath),
+           "LC_ALL": "C",
+           "LANG": "C",
+           "PYTHONIOENCODING": "ascii"}
+    # Windows cannot start Python without these.
+    for name in ("SYSTEMROOT", "TEMP", "TMP"):
+        if name in os.environ:
+            env[name] = os.environ[name]
+    return env
+
+
+class TestCGI(UnitTestBase):
+    def setUp(self):
+        UnitTestBase.setUp(self)
+        tempdir = self.get_temp_dir()
+        self.blogdir = os.path.join(tempdir, "blog")
+        # run everything from a directory that is neither the blog nor
+        # the source tree
+        self.cwd = os.path.join(tempdir, "elsewhere")
+        os.mkdir(self.cwd)
+
+        env = base_environ()
+        env["PYTHONPATH"] = CODEBASE
+        subprocess.run([sys.executable, "-c", CREATE_BLOG,
+                        "create", "--quiet", self.blogdir],
+                       cwd=self.cwd, env=env, check=True,
+                       stdout=subprocess.DEVNULL)
+
+        self.script = os.path.join(self.blogdir, "pyblosxom.cgi")
+
+        # The CGI script finds Pyblosxom through the codebase setting,
+        # not through PYTHONPATH, like on a web server where Pyblosxom
+        # is not installed.
+        with open(os.path.join(self.blogdir, "config.py"), "a",
+                  encoding="utf-8") as f:
+            f.write("\npy['codebase'] = %r\n" % CODEBASE)
+
+    def write_entry(self, filename, text):
+        path = os.path.join(self.blogdir, "entries", filename)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def run_cgi(self, method="GET", path_info="/", query_string="",
+                body=None, extra_env=None):
+        env = base_environ()
+        env.update({"GATEWAY_INTERFACE": "CGI/1.1",
+                    "SERVER_PROTOCOL": "HTTP/1.1",
+                    "SERVER_NAME": "localhost",
+                    "SERVER_PORT": "80",
+                    "SCRIPT_NAME": "/blog/pyblosxom.cgi",
+                    "HTTP_HOST": "localhost",
+                    "REQUEST_METHOD": method,
+                    "PATH_INFO": path_info,
+                    "QUERY_STRING": query_string})
+        if body is not None:
+            env["CONTENT_TYPE"] = "application/x-www-form-urlencoded"
+            env["CONTENT_LENGTH"] = str(len(body))
+        if extra_env:
+            env.update(extra_env)
+
+        proc = subprocess.run([sys.executable, self.script],
+                              input=body or b"", cwd=self.cwd, env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=60)
+        self.assertEqual(proc.returncode, 0,
+                         proc.stderr.decode("utf-8", "replace"))
+        return proc.stdout
+
+    def parse_response(self, output):
+        """Splits CGI output into (status, headers, body bytes)."""
+        self.assertIn(b"\r\n\r\n", output)
+        head, body = output.split(b"\r\n\r\n", 1)
+        lines = head.decode("latin-1").split("\r\n")
+        headers = {}
+        for line in lines:
+            name, value = line.split(":", 1)
+            headers[name.strip().lower()] = value.strip()
+        status = headers.pop("status", "200 OK")
+        if "content-length" in headers:
+            self.assertEqual(int(headers["content-length"]), len(body))
+        return status, headers, body
+
+    def test_template_is_python3(self):
+        with open(self.script, encoding="utf-8") as f:
+            source = f.read()
+        self.assertTrue(source.startswith("#!/usr/bin/env python3\n"),
+                        source.splitlines()[0])
+        self.assertNotIn("has_key", source)
+
+    def test_script_is_executable(self):
+        if os.name != "posix":
+            self.skipTest("execute permission is a POSIX thing")
+        mode = os.stat(self.script).st_mode
+        self.assertTrue(mode & stat.S_IXUSR)
+
+    def test_get_front_page(self):
+        status, headers, body = self.parse_response(self.run_cgi())
+        self.assertEqual(status, "200 OK")
+        self.assertTrue(headers["content-type"].startswith("text/html"))
+        self.assertIn(b"First post!", body)
+        self.assertIn(b"This is your first post!", body)
+
+    def test_get_rss_flavour(self):
+        status, headers, body = self.parse_response(
+            self.run_cgi(query_string="flav=rss"))
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(headers["content-type"], "text/xml")
+        self.assertIn(b"<rss", body)
+        self.assertIn(b"First post!", body)
+
+    def test_post_form_is_read(self):
+        status, headers, body = self.parse_response(
+            self.run_cgi(method="POST", body=b"flav=rss"))
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(headers["content-type"], "text/xml")
+        self.assertIn(b"<rss", body)
+
+    def test_non_ascii_entry_is_utf8(self):
+        self.write_entry("japanese.txt",
+                         "%s\n<p>%s</p>\n" % (JAPANESE, JAPANESE * 2))
+        status, headers, body = self.parse_response(
+            self.run_cgi(path_info="/japanese.html"))
+        self.assertEqual(status, "200 OK")
+        self.assertIn("charset=utf-8", headers["content-type"])
+        text = body.decode("utf-8")
+        self.assertIn(JAPANESE * 2, text)
+
+    def test_https_base_url(self):
+        status, headers, body = self.parse_response(
+            self.run_cgi(extra_env={"HTTPS": "on"}))
+        self.assertEqual(status, "200 OK")
+        self.assertIn(b"https://localhost/blog/pyblosxom.cgi", body)
+
+    def test_without_request_method_runs_test_command(self):
+        env = base_environ()
+        proc = subprocess.run([sys.executable, self.script],
+                              cwd=self.cwd, env=env,
+                              stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=60)
+        out = proc.stdout.decode("ascii", "replace")
+        err = proc.stderr.decode("ascii", "replace")
+        self.assertNotIn("Traceback", err)
+        self.assertEqual(proc.returncode, 0, err)
+        self.assertIn("pyblosxom.cgi version", out)
+        self.assertIn("datadir", out)

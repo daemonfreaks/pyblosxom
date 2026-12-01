@@ -361,6 +361,12 @@ def create_blog(command, argv):
     _copyfile(source, d, "blog.ini", fix=True)
     _copyfile(source, d, "pyblosxom.cgi", fix=True)
 
+    # the web server runs pyblosxom.cgi directly, so it has to be
+    # executable by whoever may read it (the umask still applies).
+    cgi = os.path.join(d, "pyblosxom.cgi")
+    mode = os.stat(cgi).st_mode
+    os.chmod(cgi, mode | ((mode & 0o444) >> 2))
+
     datadir = os.path.join(d, "entries")
     firstpost = os.path.join(datadir, "firstpost.txt")
     if verbose:
