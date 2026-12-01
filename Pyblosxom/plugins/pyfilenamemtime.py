@@ -58,7 +58,7 @@ DAYMATCH = re.compile(
     '([0-9]{4})-'
     '([0-1][0-9])-'
     '([0-3][0-9])'
-    '(-([0-2][0-9])-([0-5][0-9]))?.[\w]+$')
+    '(-([0-2][0-9])-([0-5][0-9]))?.[\\w]+$')
 
 @memcache_decorator('pyfilenamemtime')
 def get_mtime(filename):

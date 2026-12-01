@@ -961,7 +961,7 @@ def sanitize(body):
     body = re.sub('&lt;b&gt;([^&]*)&lt;/b&gt;', '<b>\\1</b>', body)
     body = re.sub('&lt;blockquote&gt;([^&]*)&lt;/blockquote&gt;',
                   '<blockquote>\\1</blockquote>', body)
-    body = re.sub('&lt;br\s*/?&gt;\n?', '\n', body)
+    body = re.sub('&lt;br\\s*/?&gt;\n?', '\n', body)
 
     body = re.sub('&lt;abbr&gt;([^&]*)&lt;/abbr&gt;', '<abbr>\\1</abbr>', body)
     body = re.sub('&lt;acronym&gt;([^&]*)&lt;/acronym&gt;', '<acronym>\\1</acronym>', body)
@@ -979,11 +979,11 @@ def sanitize(body):
     body = re.sub('&lt;var&gt;([^&]*)&lt;/var&gt;', '<var>\\1</var>', body)
 
     # handle lists
-    body = re.sub('&lt;ul&gt;\s*', '<ul>', body)
-    body = re.sub('&lt;/ul&gt;\s*', '</ul>', body)
-    body = re.sub('&lt;ol&gt;\s*', '<ol>', body)
-    body = re.sub('&lt;/ol&gt;\s*', '</ol>', body)
-    body = re.sub('&lt;li&gt;([^&]*)&lt;/li&gt;\s*', '<li>\\1</li>', body)
+    body = re.sub('&lt;ul&gt;\\s*', '<ul>', body)
+    body = re.sub('&lt;/ul&gt;\\s*', '</ul>', body)
+    body = re.sub('&lt;ol&gt;\\s*', '<ol>', body)
+    body = re.sub('&lt;/ol&gt;\\s*', '</ol>', body)
+    body = re.sub('&lt;li&gt;([^&]*)&lt;/li&gt;\\s*', '<li>\\1</li>', body)
     body = re.sub('&lt;li&gt;', '<li>', body)
 
     body = re.sub('&lt;/?p&gt;', '\n\n', body).strip()
