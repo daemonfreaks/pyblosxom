@@ -73,6 +73,9 @@ py["datadir"] = os.path.join(blogdir, "entries")
 # Where are this blog's flavours kept?
 py["flavourdir"] = os.path.join(blogdir, "flavours")
 
+# What is the file extension of this blog's entries?  Defaults to "txt".
+#py["entryext"] = "txt"
+
 # List of strings with directories that should be ignored (e.g. "CVS")
 # ex: py['ignore_directories'] = ["CVS", "temp"]
 py["ignore_directories"] = []
