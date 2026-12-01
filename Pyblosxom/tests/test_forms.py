@@ -8,6 +8,7 @@
 #######################################################################
 
 import io
+import sys
 
 from Pyblosxom.forms import Form, FormField, parse_form
 from Pyblosxom.pyblosxom import Request
@@ -127,6 +128,14 @@ class TestQueryString(UnitTestBase):
         form = parse_form(io.BytesIO(b"b=2"), environ)
         self.eq_(form.keys(), ["a"])
 
+    def test_too_many_fields(self):
+        query_string = "&".join("k%d=1" % i for i in range(1001))
+        self.assertRaises(ValueError, get, query_string)
+        self.eq_(len(get(query_string, max_num_fields=None)), 1001)
+        self.eq_(len(get(query_string, max_num_fields=2000)), 1001)
+        self.assertRaises(ValueError, get, "a=1&b=2&c=3", max_num_fields=2)
+        self.eq_(len(get("a=1&b=2", max_num_fields=2)), 2)
+
     def test_value_can_be_replaced(self):
         # the comments plugin assigns to .value
         form = get("a=1")
@@ -169,6 +178,20 @@ class TestUrlencodedPost(UnitTestBase):
         environ = {"REQUEST_METHOD": "POST", "CONTENT_LENGTH": "abc"}
         form = parse_form(io.BytesIO(b"a=1"), environ)
         self.eq_(form["a"].value, "1")
+
+    def test_huge_content_length(self):
+        environ = {"REQUEST_METHOD": "POST",
+                   "CONTENT_LENGTH": str(sys.maxsize + 1)}
+        form = parse_form(io.BytesIO(b"a=1"), environ)
+        self.eq_(form["a"].value, "1")
+
+    def test_too_many_fields(self):
+        body = "&".join("k%d=1" % i for i in range(1001))
+        self.assertRaises(ValueError, post, body)
+
+    def test_too_many_fields_with_query_string(self):
+        body = "&".join("k%d=1" % i for i in range(600))
+        self.assertRaises(ValueError, post, body, query_string=body)
 
     def test_text_stream(self):
         environ = {"REQUEST_METHOD": "POST"}
@@ -228,6 +251,62 @@ class TestMultipartPost(UnitTestBase):
         ])
         form = post(body, content_type)
         self.eq_(form["a"].value, "café")
+
+    def test_field_charset_that_cannot_be_used(self):
+        # "idna" and "undefined" are codecs that fail to decode this,
+        # "nosuchcodec" doesn't exist
+        for charset in ("idna", "undefined", "punycode", "nosuchcodec"):
+            body, content_type = multipart([
+                (['Content-Disposition: form-data; name="a"',
+                  'Content-Type: text/plain; charset=%s' % charset],
+                 "caf\u00e9".encode("utf-8")),
+            ])
+            form = post(body, content_type)
+            self.eq_(form.keys(), ["a"], charset)
+            self.eq_(type(form["a"].value), str, charset)
+
+    def test_line_endings_in_fields(self):
+        for text in ("x\n", "x\r\n", "a\nb", "a\rb", "a\r\nb"):
+            body, content_type = multipart([
+                (['Content-Disposition: form-data; name="a"'],
+                 text.encode("utf-8")),
+            ])
+            self.eq_(post(body, content_type)["a"].value, text)
+
+    def test_line_endings_at_the_end_of_file_uploads(self):
+        for tail in (b"", b"\n", b"\r\n", b"\r", b"\n\n", b"\r\n\r\n"):
+            content = b"\x00\xff data" + tail
+            body, content_type = multipart([
+                (['Content-Disposition: form-data; name="upload"; '
+                  'filename="a.bin"',
+                  'Content-Type: application/octet-stream'], content),
+            ])
+            self.eq_(post(body, content_type)["upload"].value, content)
+
+    def test_non_ascii_names(self):
+        body, content_type = multipart([
+            (['Content-Disposition: form-data; name="\u540d\u524d"; '
+              'filename="\u5199\u771f.jpg"'], b"x"),
+        ])
+        form = post(body, content_type)
+        self.eq_(form.keys(), ["\u540d\u524d"])
+        self.eq_(form["\u540d\u524d"].filename, "\u5199\u771f.jpg")
+
+    def test_too_many_fields(self):
+        body, content_type = multipart(
+            [(['Content-Disposition: form-data; name="a"'], b"1")] * 1001)
+        self.assertRaises(ValueError, post, body, content_type)
+
+    def test_deeply_nested_multipart(self):
+        body = b"".join(
+            b"--b%d\r\n"
+            b"Content-Disposition: form-data; name=\"x\"\r\n"
+            b"Content-Type: multipart/mixed; boundary=b%d\r\n\r\n"
+            % (i, i + 1)
+            for i in range(5000))
+        form = post(body, "multipart/form-data; boundary=b0",
+                    query_string="flav=rss")
+        self.eq_(form.keys(), ["flav"])
 
     def test_file_upload(self):
         content = bytes(range(256)) + b"\r\n--not the boundary\r\n\n\r"

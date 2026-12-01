@@ -27,6 +27,7 @@ Pyblosxom and its plugins used ``cgi.FieldStorage``::
         print(field.name, field.value)
 """
 
+import sys
 from email import policy
 from email.parser import BytesParser
 from io import BytesIO
@@ -35,6 +36,11 @@ from urllib.parse import parse_qsl
 
 ENCODING = "utf-8"
 ERRORS = "replace"
+
+# The most fields we accept in one request.  Looking up a field goes
+# through the list of fields, so a request with a huge number of them
+# would keep us busy for a long time.
+MAX_NUM_FIELDS = 1000
 
 
 class FormField:
@@ -120,11 +126,7 @@ class Form:
         """Returns the list of the field names, without duplicates, in
         the order they first occur in.
         """
-        names = []
-        for field in self.list:
-            if field.name not in names:
-                names.append(field.name)
-        return names
+        return list(dict.fromkeys(field.name for field in self.list))
 
     def __contains__(self, name):
         return any(field.name == name for field in self.list)
@@ -142,7 +144,8 @@ class Form:
         return "Form(%r)" % (self.list,)
 
 
-def parse_form(fp, environ, keep_blank_values=False):
+def parse_form(fp, environ, keep_blank_values=False,
+               max_num_fields=MAX_NUM_FIELDS):
     """Parses the form data of a request.
 
     This looks at the query string and, for POST requests, at the body
@@ -154,15 +157,28 @@ def parse_form(fp, environ, keep_blank_values=False):
     :param environ: the CGI/WSGI environment of the request
     :param keep_blank_values: whether to keep the fields that have an
         empty value; they are dropped by default
+    :param max_num_fields: the most fields to accept, ``None`` for no
+        limit
 
     :returns: a :class:`Form` instance
+
+    :raises ValueError: if there are more than ``max_num_fields``
+        fields
     """
+    form = Form(_parse_form(fp, environ, keep_blank_values, max_num_fields))
+    if max_num_fields is not None and len(form.list) > max_num_fields:
+        raise ValueError("too many form fields (the limit is %d)"
+                         % max_num_fields)
+    return form
+
+
+def _parse_form(fp, environ, keep_blank_values, max_num_fields):
     method = environ.get("REQUEST_METHOD", "GET").upper()
     from_query = _parse_urlencoded(environ.get("QUERY_STRING", ""),
-                                   keep_blank_values)
+                                   keep_blank_values, max_num_fields)
 
     if method != "POST":
-        return Form(from_query)
+        return from_query
 
     content_type = environ.get("CONTENT_TYPE") or \
         "application/x-www-form-urlencoded"
@@ -170,14 +186,15 @@ def parse_form(fp, environ, keep_blank_values=False):
 
     if main_type == "application/x-www-form-urlencoded":
         body = _read_body(fp, environ).decode(ENCODING, ERRORS)
-        return Form(_parse_urlencoded(body, keep_blank_values) + from_query)
+        return _parse_urlencoded(body, keep_blank_values,
+                                 max_num_fields) + from_query
 
     if main_type == "multipart/form-data":
         body = _read_body(fp, environ)
-        return Form(from_query +
-                    _parse_multipart(body, content_type, keep_blank_values))
+        return from_query + \
+            _parse_multipart(body, content_type, keep_blank_values)
 
-    return Form(from_query)
+    return from_query
 
 
 def _read_body(fp, environ):
@@ -189,16 +206,19 @@ def _read_body(fp, environ):
     if length < 0:
         body = fp.read()
     else:
-        body = fp.read(length)
+        # read() can't take a number that is bigger than sys.maxsize
+        body = fp.read(min(length, sys.maxsize))
 
     if isinstance(body, str):
         body = body.encode(ENCODING)
     return body
 
 
-def _parse_urlencoded(data, keep_blank_values):
+def _parse_urlencoded(data, keep_blank_values, max_num_fields):
+    # parse_qsl raises ValueError if there are more than max_num_fields
     pairs = parse_qsl(data, keep_blank_values=keep_blank_values,
-                      encoding=ENCODING, errors=ERRORS)
+                      encoding=ENCODING, errors=ERRORS,
+                      max_num_fields=max_num_fields)
     return [FormField(name, value) for name, value in pairs]
 
 
@@ -207,8 +227,14 @@ def _parse_multipart(body, content_type, keep_blank_values):
     # so we let the email package take it apart.  It needs the
     # Content-Type header, which holds the boundary, in front.
     header = "Content-Type: %s\r\nMIME-Version: 1.0\r\n\r\n" % content_type
-    message = BytesParser(policy=policy.HTTP).parsebytes(
-        header.encode(ENCODING, ERRORS) + body)
+    try:
+        message = BytesParser(policy=policy.HTTP).parsebytes(
+            header.encode(ENCODING, ERRORS) + body)
+    except RecursionError:
+        # The parser recurses into multipart parts that are nested in
+        # other parts.  Nobody sends form data nested that deep for a
+        # good reason.
+        return []
 
     if not message.is_multipart():
         return []
@@ -233,8 +259,9 @@ def _parse_multipart(body, content_type, keep_blank_values):
         charset = part.get_content_charset() or ENCODING
         try:
             value = payload.decode(charset, ERRORS)
-        except LookupError:
-            # unknown charset
+        except (LookupError, ValueError):
+            # The charset comes from the client: it can be unknown, or
+            # a codec that is not meant for this, such as "idna".
             value = payload.decode(ENCODING, ERRORS)
 
         if value or keep_blank_values:
