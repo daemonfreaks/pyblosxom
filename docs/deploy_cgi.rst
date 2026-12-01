@@ -33,7 +33,7 @@ Deployment
       :emphasize-lines: 1,5,11
       :linenos:
 
-      #!/usr/bin/env python
+      #!/usr/bin/env python3
 
       # -u turns off character translation to allow transmission
       # of gzip compressed content on Windows and OS/2
@@ -46,9 +46,9 @@ Deployment
       #sys.path.append("/path/to/directory/")
 
 
-   Make sure the first line points to a valid python interpreter.  If
-   you're using virtualenv, then make sure it points to the python
-   interpreter in the virtual environment.
+   Make sure the first line points to a valid Python 3 interpreter
+   (Python 3.11 or later).  If you're using virtualenv, then make sure
+   it points to the python interpreter in the virtual environment.
 
    Uncomment the ``sys.path.append("/path/to/directory/")`` line and
    make sure the path being appended is the directory that your
@@ -100,12 +100,13 @@ not, then please install them.
 If Python is installed on your system, make sure the first line in
 ``pyblosxom.cgi`` points to the correct Python interpreter.  By
 default, ``pyblosxom.cgi`` uses ``env`` to execute the Python
-interpreter.  In some rare systems, ``/usr/bin/env`` doesn't exist or
-the system may have odd environment settings.  In those cases, you may
+interpreter.  In some rare systems, ``/usr/bin/env`` doesn't exist, the
+web server runs CGI scripts with a ``PATH`` that has no ``python3`` in it,
+or the system may have odd environment settings.  In those cases, you may
 edit the first line to point to the Python interpreter directly.  For
 example::
 
-    #!/usr/bin/python
+    #!/usr/bin/python3
 
 Then try running ``./pyblosxom.cgi`` again.
 
