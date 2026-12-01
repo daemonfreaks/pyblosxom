@@ -8,6 +8,7 @@
 #######################################################################
 
 from os import environ
+import locale
 import time
 
 from Pyblosxom.tests import req_, UnitTestBase
@@ -64,6 +65,29 @@ class TestEntryBase(UnitTestBase):
                     ("rfc822date", "Mon, 21 Jul 2008 16:51 GMT")):
             self.eq_(e[mem[0]], mem[1], \
                   "%s != %s (note: this is a time zone dependent test)" % (mem[0], mem[1]))
+
+    def test_set_time_leaves_locale_alone(self):
+        """set_time() must not change the locale of the process: the
+        blog's locale is set once at startup from the config."""
+        before = locale.setlocale(locale.LC_ALL)
+        e = EntryBase(req_())
+        e.set_time(TIME1)
+        self.eq_(locale.setlocale(locale.LC_ALL), before)
+
+    def test_rfc822date_does_not_depend_on_locale(self):
+        old_locale = locale.setlocale(locale.LC_TIME)
+        try:
+            try:
+                locale.setlocale(locale.LC_TIME, "ja_JP.UTF-8")
+            except locale.Error:
+                self.skipTest("ja_JP.UTF-8 locale is not available")
+            e = EntryBase(req_())
+            self.__force_tz()
+            e.set_time(TIME1)
+            self.__restore_tz()
+            self.eq_(e["rfc822date"], "Mon, 21 Jul 2008 16:51 GMT")
+        finally:
+            locale.setlocale(locale.LC_TIME, old_locale)
 
     def test_dictlike(self):
         e = EntryBase(req_())
@@ -150,7 +174,7 @@ class TestEntryBase(UnitTestBase):
         Some of the above tests are time zone dependent.
         """
         self.__tz = environ.get('TZ')
-        environ['TZ'] = 'US/Eastern'
+        environ['TZ'] = 'EST5EDT,M3.2.0,M11.1.0'
         time.tzset()
 
     def __restore_tz(self):
