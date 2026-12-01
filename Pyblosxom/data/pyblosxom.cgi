@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # -u turns off character translation to allow transmission
 # of gzip compressed content on Windows and OS/2
@@ -37,7 +37,7 @@ from config import py as cfg
 # If the user defined a "codebase" property in their config file,
 # then we insert that into our sys.path because that's where the
 # Pyblosxom installation is.
-if cfg.has_key("codebase"):
+if "codebase" in cfg:
     sys.path.insert(0, cfg["codebase"])
 
 from Pyblosxom.pyblosxom import run_pyblosxom

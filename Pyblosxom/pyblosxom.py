@@ -859,60 +859,21 @@ def run_pyblosxom():
     """Executes Pyblosxom either as a commandline script or CGI
     script.
     """
-    from config import py as cfg
-
-    env = {}
-
     # if there's no REQUEST_METHOD, then this is being run on the
     # command line and we should execute the command_line_handler.
-    if not "REQUEST_METHOD" in os.environ:
-        from .Pyblosxom.commandline import command_line_handler
+    if "REQUEST_METHOD" not in os.environ:
+        from Pyblosxom.commandline import command_line_handler
 
         if len(sys.argv) <= 1:
             sys.argv.append("test")
 
         sys.exit(command_line_handler("pyblosxom.cgi", sys.argv))
 
-    # names taken from wsgi instead of inventing something new
-    env['wsgi.input'] = sys.stdin
-    env['wsgi.errors'] = sys.stderr
+    # wsgiref is part of the standard library, so the CGI request
+    # always goes through the WSGI application.  CGIHandler reads the
+    # request body from sys.stdin.buffer and writes the status line,
+    # the headers and the body to sys.stdout.buffer as bytes, so the
+    # output does not depend on the locale's encoding.
+    from wsgiref.handlers import CGIHandler
 
-    # figure out what the protocol is for the wsgi.url_scheme
-    # property.  we look at the base_url first and if there's nothing
-    # set there, we look at environ.
-    if 'base_url' in cfg:
-        env['wsgi.url_scheme'] = cfg['base_url'][:cfg['base_url'].find("://")]
-
-    else:
-        if os.environ.get("HTTPS", "off") in ("on", "1"):
-            env["wsgi.url_scheme"] = "https"
-
-        else:
-            env['wsgi.url_scheme'] = "http"
-
-    try:
-        # try running as a WSGI-CGI
-        from wsgiref.handlers import CGIHandler
-
-        CGIHandler().run(PyblosxomWSGIApp())
-
-    except ImportError:
-        # run as a regular CGI
-
-        if os.environ.get("HTTPS") in ("yes", "on", "1"):
-            env['wsgi.url_scheme'] = "https"
-
-        for mem in ["HTTP_HOST", "HTTP_USER_AGENT", "HTTP_REFERER",
-                    "PATH_INFO", "QUERY_STRING", "REMOTE_ADDR",
-                    "REQUEST_METHOD", "REQUEST_URI", "SCRIPT_NAME",
-                    "HTTP_IF_NONE_MATCH", "HTTP_IF_MODIFIED_SINCE",
-                    "HTTP_COOKIE", "CONTENT_LENGTH", "CONTENT_TYPE",
-                    "HTTP_ACCEPT", "HTTP_ACCEPT_ENCODING"]:
-            env[mem] = os.environ.get(mem, "")
-
-        p = Pyblosxom(dict(cfg), env)
-
-        p.run()
-        response = p.get_response()
-        response.send_headers(sys.stdout)
-        response.send_body(sys.stdout)
+    CGIHandler().run(PyblosxomWSGIApp())
