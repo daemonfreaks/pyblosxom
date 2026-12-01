@@ -196,14 +196,13 @@ well as how you fixed it and whether there are outstanding issues.
 How to run unit tests
 =====================
 
-Tests are written with the Python unittest module and don't require
-any additional test frameworks.
+Tests are written with the Python unittest module and are run with
+`pytest <https://docs.pytest.org/>`_.
 
 To run the tests, do::
 
-    python setup.py test
-
-This will build Pyblosxom, then run the tests.
+    pip install pytest
+    pytest
 
 If you would like to add tests to the test suite, please do and send
 us patches!
