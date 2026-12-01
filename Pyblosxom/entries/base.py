@@ -18,13 +18,16 @@ a BaseEntry with data that you provide for it.
 """
 
 import time
-import locale
 from Pyblosxom import tools
 
 BIGNUM = 2000000000
 CONTENT_KEY = "body"
 DOESNOTEXIST = "THISKEYDOESNOTEXIST"
 DOESNOTEXIST2 = "THISKEYDOESNOTEXIST2"
+
+RFC822_DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+RFC822_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                 "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 class EntryBase:
@@ -229,19 +232,16 @@ class EntryBase:
         # YYYY-MM-DDThh:mm:ssZ
         self['w3cdate'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', gmtimetuple)
 
-        # Temporarily disable the set locale, so RFC-compliant date is
-        # really RFC-compliant: directives %a and %b are locale
-        # dependent.  Technically, we're after english locale, but
-        # only 'C' locale is guaranteed to exist.
-        #loc = locale.getlocale(locale.LC_ALL)
-        locale.setlocale(locale.LC_ALL, 'C')
-
-        self['rfc822date'] = time.strftime('%a, %d %b %Y %H:%M GMT', \
-                                           gmtimetuple)
-
-        # set the locale back
-        #locale.setlocale(locale.LC_ALL, loc)
-        locale.resetlocale()
+        # The RFC 822 date has to use English day and month names
+        # whatever the locale is, so we don't use the locale dependent
+        # %a and %b directives here.
+        self['rfc822date'] = '%s, %02d %s %04d %02d:%02d GMT' % (
+            RFC822_DAYS[gmtimetuple.tm_wday],
+            gmtimetuple.tm_mday,
+            RFC822_MONTHS[gmtimetuple.tm_mon - 1],
+            gmtimetuple.tm_year,
+            gmtimetuple.tm_hour,
+            gmtimetuple.tm_min)
 
     setTime = tools.deprecated_function(set_time)
 
