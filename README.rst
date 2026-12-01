@@ -1,5 +1,6 @@
-.. image:: https://api.travis-ci.org/pyblosxom/pyblosxom.png
-   :target: https://travis-ci.org/pyblosxom/pyblosxom
+.. image:: https://github.com/daemonfreaks/pyblosxom/actions/workflows/tests.yml/badge.svg?branch=python3
+   :target: https://github.com/daemonfreaks/pyblosxom/actions/workflows/tests.yml
+   :alt: Tests
    
 =================
  About Pyblosxom
