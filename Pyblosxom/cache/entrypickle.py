@@ -55,20 +55,34 @@ class BlosxomCache(BlosxomCacheBase):
         Open the pickle file and return the data therein.  If this
         fails, then we return None.
         """
+        return self._read(self._cachefile)
+
+    def _read(self, cachefile):
+        """
+        Returns the dict in a cache file, or None if the file can't be
+        read as one.  That is the case, for example, for many cache
+        files that Pyblosxom 1.5 wrote under Python 2; such an entry
+        counts as not cached and gets cached again.
+        """
         try:
-            filep = open(self._cachefile, 'rb')
-            data = pickle.load(filep)
-            filep.close()
-            return data
-        except IOError:
+            with open(cachefile, 'rb') as filep:
+                data = pickle.load(filep)
+        except Exception:
             return None
+        if not isinstance(data, dict):
+            return None
+        return data
 
     def isCached(self):
         """
         Check to see if the file is updated.
         """
-        return os.path.isfile(self._cachefile) and \
-            os.stat(self._cachefile)[8] >= os.stat(self._entryid)[8]
+        try:
+            return os.path.isfile(self._cachefile) and \
+                os.stat(self._cachefile)[8] >= os.stat(self._entryid)[8]
+        except OSError:
+            # the entry is gone
+            return False
 
     def saveEntry(self, entrydata):
         """
@@ -110,10 +124,13 @@ class BlosxomCache(BlosxomCacheBase):
                                 1,
                                 re.compile(r'.*\.entrypickle$'))
         for cache in cached:
-            cache_data = pickle.load(open(cache))
-            key = cache_data.get('realfilename', '')
-            if not key and os.path.isfile(cache):
-                os.remove(cache)
+            cache_data = self._read(cache)
+            key = cache_data.get('realfilename', '') if cache_data else ''
+            if not isinstance(key, str) or not key:
+                # not one of our cache files, or one we can't read
+                if os.path.isfile(cache):
+                    os.remove(cache)
+                continue
             self.load(key)
             if not self.isCached():
                 self.rmEntry()

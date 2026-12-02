@@ -38,10 +38,10 @@ __license__ = "MIT"
 __registrytags__ = "1.4, 1.5, core"
 
 
-import time
+import datetime
+import email.utils
 import os
 import pickle
-import calendar
 
 from Pyblosxom import tools
 
@@ -49,6 +49,20 @@ from Pyblosxom import tools
 def verify_installation(request):
     # This should just work--no configuration needed.
     return True
+
+
+def parse_http_date(value):
+    """Returns the time of an HTTP date (``Wed, 20 Nov 2002 10:08:12
+    GMT``) in seconds since the epoch, or ``None`` if ``value`` isn't
+    a date.  It doesn't depend on the locale.
+    """
+    try:
+        date = email.utils.parsedate_to_datetime(value)
+        if date.tzinfo is None:
+            date = date.replace(tzinfo=datetime.timezone.utc)
+        return date.timestamp()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
 
 
 def cb_prepare(args):
@@ -79,13 +93,19 @@ def cb_prepare(args):
         # Get our first file timestamp for ETag and Last Modified
         # Last-Modified: Wed, 20 Nov 2002 10:08:12 GMT
         # ETag: "2bdc4-7b5-3ddb5f0c"
-        last_modified = time.strftime(
-            '%a, %d %b %Y %H:%M:%S GMT', time.gmtime(mtime))
-        modified_since = http.get('HTTP_IF_MODIFIED_SINCE', '')
+        last_modified = email.utils.formatdate(mtime, usegmt=True)
+        modified_since = parse_http_date(
+            http.get('HTTP_IF_MODIFIED_SINCE', ''))
 
-        if ((http.get('HTTP_IF_NONE_MATCH', '') == '"%s"' % mtime) or
-             (http.get('HTTP_IF_NONE_MATCH', '') == '%s' % mtime) or
-             (modified_since and calendar.timegm(time.strptime(modified_since,'%a, %d %b %Y %H:%M:%S GMT' )) >= int(mtime))):
+        # If-Modified-Since only counts when there is no If-None-Match
+        none_match = http.get('HTTP_IF_NONE_MATCH', '')
+        if none_match:
+            not_modified = none_match in ('"%s"' % mtime, '%s' % mtime)
+        else:
+            not_modified = (modified_since is not None
+                            and modified_since >= int(mtime))
+
+        if not_modified:
 
             renderer.add_header('Status', '304 Not Modified')
             renderer.add_header('ETag', '"%s"' % mtime)

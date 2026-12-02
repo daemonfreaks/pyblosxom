@@ -1,9 +1,9 @@
-import locale
 import os
 import sys
 import time
 import operator
 from Pyblosxom import tools
+from Pyblosxom.entries.base import RFC822_DAYS, RFC822_MONTHS
 from Pyblosxom.entries.fileentry import FileEntry
 
 
@@ -78,17 +78,17 @@ def blosxom_handler(request):
 
     data["latest_date"] = time.strftime('%a, %d %b %Y', mtime_tuple)
 
-    # Make sure we get proper 'English' dates when using standards
-    loc = locale.getlocale(locale.LC_TIME)
-    locale.setlocale(locale.LC_TIME, 'C')
-
     data["latest_w3cdate"] = time.strftime('%Y-%m-%dT%H:%M:%SZ',
                                            mtime_gmtuple)
-    data['latest_rfc822date'] = time.strftime('%a, %d %b %Y %H:%M GMT',
-                                              mtime_gmtuple)
-
-    # set the locale back
-    locale.setlocale(locale.LC_TIME, loc)
+    # RFC 822 dates have English day and month names whatever the
+    # locale is, so this doesn't use the %a and %b directives.
+    data['latest_rfc822date'] = '%s, %02d %s %04d %02d:%02d GMT' % (
+        RFC822_DAYS[mtime_gmtuple.tm_wday],
+        mtime_gmtuple.tm_mday,
+        RFC822_MONTHS[mtime_gmtuple.tm_mon - 1],
+        mtime_gmtuple.tm_year,
+        mtime_gmtuple.tm_hour,
+        mtime_gmtuple.tm_min)
 
     # we pass the request with the entry_list through the prepare
     # callback giving everyone a chance to transform the data.  the
