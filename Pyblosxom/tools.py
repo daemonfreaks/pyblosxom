@@ -10,6 +10,7 @@
 """Utility module for functions that are useful to Pyblosxom and plugins.
 """
 
+import html
 from html.parser import HTMLParser
 import re
 import os
@@ -279,6 +280,69 @@ STANDARD_FILTERS = {"escape": lambda req, vd, s: escape_text(s),
                     "urlencode": lambda req, vd, s: urlencode_text(s)}
 
 
+# Template variables whose values are taken from the request.  When a
+# template uses one of these as a plain variable (``$pi_bl``,
+# ``$(pi_bl)``), the value is HTML/XML-escaped as it is put into the
+# page.  Filters such as ``escape`` and ``urlencode`` still get the
+# value as it is, so ``$(escape(pi_bl))`` is escaped only once.
+REQUEST_VARIABLES = frozenset(["pi_bl", "pi_yr", "pi_mo", "pi_da", "url",
+                               "flavour", "path_info", "root_datadir"])
+
+# characters that may appear as they are in the path of a URL (the
+# unreserved characters and the sub-delimiters of RFC 3986, without
+# "'", "&" and "$", plus "/", ":" and "@")
+_URL_PATH_SAFE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                           "abcdefghijklmnopqrstuvwxyz"
+                           "0123456789-._~/!()*+,;=:@")
+
+
+def _percent_encode(c):
+    try:
+        b = c.encode("utf-8")
+    except UnicodeEncodeError:
+        # a lone surrogate, which is how an undecodable byte is
+        # represented in os.environ
+        b = c.encode("utf-8", "surrogateescape")
+    return "".join("%%%02X" % x for x in b)
+
+
+def quote_url_path(s):
+    """Percent-encodes the characters of the path ``s`` that do not
+    belong in the path of a URL.
+
+    ``s`` is a decoded path, like ``PATH_INFO``, so a ``%`` in it is
+    encoded as well.  Printable non-ASCII characters are kept as they
+    are.  The result can be put into HTML and XML text and attribute
+    values as it is.
+
+    >>> quote_url_path("/cat/entry.html")
+    '/cat/entry.html'
+    >>> quote_url_path("/a b&c%d")
+    '/a%20b%26c%25d'
+    >>> quote_url_path('/<a href="x">')
+    '/%3Ca%20href=%22x%22%3E'
+    """
+    return "".join(c if c in _URL_PATH_SAFE or
+                   (c > "\x7f" and c.isprintable()) else _percent_encode(c)
+                   for c in s)
+
+
+def quote_url_host(s):
+    """Percent-encodes the characters of the host ``s`` (from the
+    ``Host`` header) that do not belong in the host part of a URL.
+
+    >>> quote_url_host("example.com:8080")
+    'example.com:8080'
+    >>> quote_url_host("[::1]:8080")
+    '[::1]:8080'
+    >>> quote_url_host('a"b')
+    'a%22b'
+    """
+    return "".join(c if c in _URL_PATH_SAFE and c != "/" or c in "[]"
+                   else _percent_encode(c)
+                   for c in s)
+
+
 class Stripper(HTMLParser):
     """
     removes HTML formatting code.
@@ -454,6 +518,9 @@ class Replacer:
 
         r = vd[key]
 
+        # values taken from the request are put into the page as text
+        escape_value = key in REQUEST_VARIABLES and not callable(r)
+
         # if the value turns out to be a function, then we call it
         # with the args that we were passed.
         if callable(r):
@@ -496,6 +563,9 @@ class Replacer:
                 r = r.encode(self._encoding)
             else:
                 r = str(r)
+
+        if escape_value:
+            r = html.escape(r, quote=True)
 
         return r
 

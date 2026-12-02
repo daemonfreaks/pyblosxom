@@ -1,6 +1,6 @@
 <html>
 <head>
-  <title>$(blog_title) : $(pi_bl)</title>
+  <title>$(blog_title) : $(escape(pi_bl))</title>
 </head>
 <body>
 <h1>$(blog_title)</h1>

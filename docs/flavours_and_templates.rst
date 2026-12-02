@@ -399,6 +399,13 @@ There are two filters allowing for escaped and urlencoded values:
 
 Plugins can add additional filters.
 
+The variables whose values are taken from the request (``pi_bl``,
+``pi_yr``, ``pi_mo``, ``pi_da``, ``url``, ``flavour``, ``path_info``
+and ``root_datadir``) are HTML-escaped when you use them as they are,
+like ``$(pi_bl)``.  Filters get the value as it is, so
+``$(escape(pi_bl))`` is escaped once and ``$(urlencode(pi_bl))``
+encodes the path itself.
+
 .. Note::
 
    Pyblosxom versions 1.3 and 1.4 escaped and urlencoded variables
@@ -448,9 +455,11 @@ are calculated based on the request.
    Example: ``/home/subtle/blosxom/weblogs/tools/pyblosxom``
 
 ``url``
-   The PATH_INFO to this page.
+   The URL of this page: ``base_url`` followed by ``pi_bl``.
+   Characters that do not belong in the path of a URL, such as spaces,
+   ``&``, ``%`` and ``"``, are percent-encoded.
 
-   Example: ``pyblosxom/weblogs/tools/pyblosxom``
+   Example: ``http://example.com/blog/weblogs/tools/pyblosxom``
 
 ``flavour``
    The flavour that's being used to render this page.
@@ -491,7 +500,7 @@ are calculated based on the request.
 
 ``pi_bl``
    The entry the user requested to see if the request indicated a
-   specific entry.
+   specific entry.  ``$(pi_bl)`` is HTML-escaped (see above).
 
    Example: ``weblogs/tools/pyblosxom``
 
