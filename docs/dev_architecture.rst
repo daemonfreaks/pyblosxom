@@ -454,6 +454,15 @@ callback, Pyblosxom will fall back to calling ``os.stat()``.
 cb_pathinfo
 -----------
 
+.. Note::
+
+   WSGI servers (and CGI through ``wsgiref``) hand over ``PATH_INFO``
+   and ``SCRIPT_NAME`` with one character per byte.
+   ``PyblosxomWSGIApp`` decodes these bytes as UTF-8 before anything
+   else sees them, so ``PATH_INFO`` in the http dict holds the text of
+   the path, for example ``/日記/entry.html``.  Bytes that are not
+   UTF-8 are left as they are.
+
 The pathinfo callback allows plugins to parse the HTTP ``PATH_INFO``
 item.  This item is stored in the http dict of the Request object.
 Functions would parse this as they desire, then set the following
