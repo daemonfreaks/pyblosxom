@@ -151,14 +151,34 @@ required):
 
 ``comment_nofollow``
 
-   Set this to 1 to add ``rel="nofollow"`` attributes to links in the
-   description---these attributes are embedded in the stored
-   representation.
+   Set this to 1 to add ``rel="nofollow"`` attributes to the links in
+   comments and to ``$cmt_optionally_linked_author``.  This is applied
+   when comments are shown, so it also covers comments posted before
+   you changed it.
 
 ``comment_disable_after_x_days``
 
    Set this to a positive integer and users won't be able to leave
    comments on entries older than x days.
+
+``comment_extra_fields``
+
+   A list of names of additional form fields to store with each
+   comment, for plugins or templates that need them.  Defaults to
+   ``[]``.  The values are stored and shown as plain text, as
+   ``$cmt_<name>``.  Names must start with a letter and contain only
+   letters, digits and underscores, and can't be one of the fields
+   the plugin sets itself (``title``, ``author``, ``description``,
+   ``link``, ``email``, ``pubDate``, ``source``, ``ipaddress`` and so
+   on).
+
+   Example::
+
+      py["comment_extra_fields"] = ["location"]
+
+   Other form fields are not stored.  They are still passed to the
+   ``comment_reject`` callbacks in the comment dict, so plugins like
+   ``check_nonhuman`` keep working.
 
 
 Related files
@@ -180,19 +200,17 @@ Flavour templates
 =================
 
 The comments plugin requires at least the ``comment-story``,
-``comment``, and ``comment-form`` templates.  The ``comment-preview``
-template is optional.
+``comment``, and ``comment-form`` templates.
 
 The way the comments plugin assembles flavour files is like this::
 
     comment-story
     comment (zero or more)
-    comment-preview (optional)
     comment-form
 
 Thus if you want to have your entire comment section in a div
-container, you'd start the div container at the top of comment-story
-and end it at the bottom of comment-form.
+container, you'd start the div container at the top of
+``comment-story`` and end it at the bottom of ``comment-form``.
 
 
 comment-story
@@ -231,13 +249,30 @@ Variables available::
 
    $cmt_title - the title of the comment
    $cmt_description - the content of the comment or excerpt of the
-                      trackback/pingback
-   $cmt_link - the pingback link referring to this entry
+                      trackback/pingback, as HTML
+   $cmt_link - the URL the commenter gave, or the pingback link
+               referring to this entry
    $cmt_author - the author of the comment or trackback
    $cmt_optionally_linked_author - the author, wrapped in an <a href> tag
                                    to their link if one was provided
+   $cmt_email - the e-mail address the commenter gave
    $cmt_pubDate - the date and time of the comment/trackback/pingback
+   $cmt_w3cdate - the same in W3C format, in UTC
+   $cmt_date - the date of the comment, in UTC
+   $cmt_time - the time of the comment in seconds since the epoch
    $cmt_source - the source of the trackback
+
+All of these are already escaped: ``$cmt_description`` and
+``$cmt_optionally_linked_author`` are safe HTML, and every other
+variable is escaped text that can be put into HTML text and into
+quoted attribute values (``value="$(cmt_author)"``).  Don't escape
+them again in HTML templates.  ``$cmt_link`` is empty unless it's an
+``http``, ``https`` or ``mailto`` URL.  In feed templates, use
+``$(cmt_description_escaped)`` as usual.
+
+The values are cleaned up when comments are shown, not only when they
+are posted, so this also holds for comments stored by older versions
+of this plugin.
 
 
 .. only:: text
@@ -250,25 +285,6 @@ Variables available::
 Link to file: `comment <../_static/plugins/comments/comment>`_
 
 .. literalinclude:: ../_static/plugins/comments/comment
-   :language: html
-
-
-comment-preview
----------------
-
-The ``comment-preview`` template shows a comment that is being
-previewed, but hasn't been posted to the blog, yet.
-
-.. only:: text
-
-   You can find the comment-story file in the docs at
-   http://pyblosxom.github.com/ or in the tarball under
-   docs/_static/plugins/comments/.
-
-
-Link to file: `comment-preview <../_static/plugins/comments/comment-preview>`_
-
-.. literalinclude:: ../_static/plugins/comments/comment-preview
    :language: html
 
 
@@ -289,6 +305,41 @@ Link to file: `comment-form <../_static/plugins/comments/comment-form>`_
 
 .. literalinclude:: ../_static/plugins/comments/comment-form
    :language: html
+
+
+What commenters can write
+=========================
+
+The name, title and e-mail address are plain text.  The URL must be
+an ``http``, ``https`` or ``mailto`` URL; ``http://`` is added if it
+has no scheme, and other URLs are dropped.
+
+In the body of a comment:
+
+* Line breaks are kept.  ``<p>`` and ``<br>`` also make line breaks.
+
+* These tags can be used, without attributes: ``<b>``, ``<i>``,
+  ``<em>``, ``<strong>``, ``<abbr>``, ``<acronym>``, ``<big>``,
+  ``<small>``, ``<cite>``, ``<code>``, ``<dfn>``, ``<kbd>``,
+  ``<pre>``, ``<sub>``, ``<sup>``, ``<tt>``, ``<var>``,
+  ``<blockquote>``, ``<ul>``, ``<ol>`` and ``<li>``.
+
+* ``<a href="...">`` makes a link if the URL is an ``http``,
+  ``https`` or ``mailto`` URL or a relative one.  Its other
+  attributes are dropped, and links with other URLs are shown as
+  their text only.
+
+* ``http://`` and ``https://`` URLs become links, and so does
+  ``[URL text]`` (for ``http``, ``https`` and ``mailto`` URLs).
+
+* ``*text*`` is shown in bold and ``_text_`` in italics.
+
+* Any other tag is shown as text, as typed, and so are character
+  references such as ``&amp;``.
+
+Images can't be included: ``[URL text]`` with the URL of an image
+makes a link to it, and images in comments stored by older versions
+are shown as links.
 
 
 Dealing with comment spam
@@ -321,14 +372,24 @@ You can find ``compact_comments.sh`` `here
 Implementing comment preview
 ============================
 
+.. Note::
+
+   Comment preview is implemented by default---all the bits listed
+   below are in the comment-form and comment-preview templates.
+
+   This documentation is here in case you had an older version of the
+   comments plugin or you want to know what to remove to remove
+   comment preview.
+
+
 If you would like comment previews, you need to do 2 things.
 
-1. Add a preview button to comment-form.html like this::
+1. Add a preview button to the ``comment-form`` template like this::
 
       <input name="preview" type="submit" value="Preview" />
 
    You may change the contents of the value attribute, but the name of
-   the input must be "preview".
+   the input must be "preview".  I put it next to the "Submit" button.
 
 2. Still in your ``comment-form.html`` template, you need to use the
    comment values to fill in the values of your input fields like so::
@@ -341,9 +402,27 @@ If you would like comment previews, you need to do 2 things.
    If there is no preview available, these variables will be stripped
    from the text and cause no problem.
 
-3. Copy ``comment.html`` to a template called
-   ``comment-preview.html``. All of the available variables from the
-   comment template are available for this template.
+3. Create a ``comment-preview`` template.  This can be a copy of your
+   ``comment`` template if you like with some additional text along the
+   lines of **"This is a preview!"**
+
+   All of the available variables from the ``comment`` template are
+   available in the ``comment-preview`` template.
+
+.. only:: text
+
+   You can find the comment-story file in the docs at
+   http://pyblosxom.github.com/ or in the tarball under
+   docs/_static/plugins/comments/.
+
+
+comment-preview
+---------------
+
+Link to file: `comment-preview <../_static/plugins/comments/comment-preview>`_
+
+.. literalinclude:: ../_static/plugins/comments/comment-preview
+   :language: html
 
 
 AJAX support
@@ -415,9 +494,10 @@ nofollow support
 ================
 
 This implements Google's nofollow support for links in the body of the
-comment.  If you display the link of the comment poster in your HTML
-template then you must add the ``rel="nofollow"`` attribute to your
-template as well
+comment and in ``$cmt_optionally_linked_author`` (see
+``comment_nofollow``).  If you display ``$cmt_link`` in your own link
+in your HTML template then you must add the ``rel="nofollow"``
+attribute to your template as well
 
 
 Note to developers who are writing plugins that create comments
@@ -438,6 +518,14 @@ comments:
 3. ``file_path`` - the absolute_path plus the fn.
 
    Example: "dev/pyblosxom/staticrendering"
+
+Comments written with ``write_comment()`` may have other fields, but
+their names must be XML names (and not ``item``); fields with other
+names are not stored.  ``pubDate`` must be the time of the comment as
+a number of seconds, like ``str(time.time())``.  When comments are
+shown, ``description`` is read as HTML and cleaned up, ``title`` and
+``author`` are read as HTML and shown as text, and other fields are
+shown as text.
 
 Also, if you don't want comments for an entry, add::
 
