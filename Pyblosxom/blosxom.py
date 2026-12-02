@@ -288,8 +288,11 @@ def blosxom_process_path_info(args):
     # string variable, the "default_flavour" setting in the config.py
     # file, or "html"
     flav = config.get("default_flavour", "html")
-    if "flav" in form:
-        flav = form["flav"].value
+    # the field can be given more than once: use the first value.  an
+    # uploaded file has bytes as value, which is not a flavour.
+    form_flav = form.getfirst("flav")
+    if isinstance(form_flav, str):
+        flav = form_flav
 
     data['flavour'] = flav
 

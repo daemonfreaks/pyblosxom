@@ -86,14 +86,29 @@ class Pyblosxom:
         if not "base_url" in config:
             if 'SCRIPT_NAME' in py_http:
                 # allow http and https
-                # the Host header comes from the client: percent-encode
-                # whatever does not belong in a URL
-                config['base_url'] = '%s://%s%s' % \
-                                     (py_http['wsgi.url_scheme'],
-                                      tools.quote_url_host(
-                                          py_http['HTTP_HOST']),
-                                      tools.quote_url_path(
-                                          py_http['SCRIPT_NAME']))
+                scheme = py_http['wsgi.url_scheme']
+                host = py_http.get('HTTP_HOST')
+                if host is None:
+                    # no Host header (HTTP/1.0): PEP 3333 says to use
+                    # SERVER_NAME and SERVER_PORT, and to leave out
+                    # the port if it is the default one.  without
+                    # either, base_url is just the path.
+                    host = py_http.get('SERVER_NAME') or None
+                    if host and ':' in host and not host.startswith('['):
+                        # an IPv6 address goes in brackets in a URL
+                        host = '[%s]' % host
+                    port = py_http.get('SERVER_PORT')
+                    default_port = '443' if scheme == 'https' else '80'
+                    if host and port and port != default_port:
+                        host = '%s:%s' % (host, port)
+                # the host comes from the client or the server setup:
+                # percent-encode whatever does not belong in a URL
+                if host is None:
+                    prefix = ''
+                else:
+                    prefix = '%s://%s' % (scheme, tools.quote_url_host(host))
+                config['base_url'] = prefix + \
+                    tools.quote_url_path(py_http['SCRIPT_NAME'])
             else:
                 config["base_url"] = ""
 

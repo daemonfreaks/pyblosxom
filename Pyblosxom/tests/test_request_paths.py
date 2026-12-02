@@ -220,6 +220,100 @@ class TestFlavourName(RequestTestBase):
         self.eq_(status, "200 OK")
         self.assertIn("<rss", body)
 
+    def test_repeated_flavour_uses_the_first(self):
+        status, body = self.render("/", query_string="flav=rss&flav=html")
+        self.eq_(status, "200 OK")
+        self.assertIn("<rss", body)
+        status, body = self.render("/", query_string="flav=html&flav=rss")
+        self.eq_(status, "200 OK")
+        self.assertNotIn("<rss", body)
+
+    def test_flavour_that_is_an_uploaded_file(self):
+        # the default flavour is used instead of crashing
+        boundary = "XyZ"
+        payload = ("--%s\r\n"
+                   'Content-Disposition: form-data; name="flav"; '
+                   'filename="f.txt"\r\n'
+                   "Content-Type: text/plain\r\n\r\n"
+                   "rss\r\n--%s--\r\n" % (boundary, boundary)).encode()
+        environ = {"REQUEST_METHOD": "POST",
+                   "PATH_INFO": "/",
+                   "QUERY_STRING": "",
+                   "HTTP_HOST": "example.com",
+                   "wsgi.url_scheme": "http",
+                   "CONTENT_TYPE": "multipart/form-data; boundary=" + boundary,
+                   "CONTENT_LENGTH": str(len(payload)),
+                   "wsgi.input": io.BytesIO(payload)}
+        p = Pyblosxom({"datadir": self.datadir, "blog_title": "Test blog",
+                       "base_url": "http://example.com/blog"}, environ)
+        p.run()
+        response = p.get_response()
+        response.seek(0)
+        self.eq_(response.status, "200 OK")
+        self.assertNotIn("<rss", response.read())
+
+
+class TestBaseUrlFromEnvironment(RequestTestBase):
+    """base_url is not configured: it is composed from the environment."""
+    def setUp(self):
+        RequestTestBase.setUp(self)
+        self.write_entry("first.txt", "First post")
+
+    def base_url(self, **environ):
+        env = {"REQUEST_METHOD": "GET",
+               "PATH_INFO": "/",
+               "QUERY_STRING": "flav=rss",
+               "SCRIPT_NAME": "/blog",
+               "wsgi.url_scheme": "http",
+               "wsgi.input": io.BytesIO(b"")}
+        env.update(environ)
+        p = Pyblosxom({"datadir": self.datadir, "blog_title": "Test blog"},
+                      env)
+        p.run()
+        response = p.get_response()
+        response.seek(0)
+        self.eq_(response.status, "200 OK")
+        return p.get_request().get_configuration()["base_url"]
+
+    def test_host_header(self):
+        self.eq_(self.base_url(HTTP_HOST="example.com:8080",
+                               SERVER_NAME="other", SERVER_PORT="81"),
+                 "http://example.com:8080/blog")
+
+    def test_server_name_and_port_without_host_header(self):
+        self.eq_(self.base_url(SERVER_NAME="example.com", SERVER_PORT="8080"),
+                 "http://example.com:8080/blog")
+
+    def test_ipv6_server_name(self):
+        self.eq_(self.base_url(SERVER_NAME="::1", SERVER_PORT="8080"),
+                 "http://[::1]:8080/blog")
+        self.eq_(self.base_url(SERVER_NAME="::1", SERVER_PORT="80"),
+                 "http://[::1]/blog")
+        self.eq_(self.base_url(SERVER_NAME="[::1]", SERVER_PORT="8080"),
+                 "http://[::1]:8080/blog")
+
+    def test_default_port_is_omitted(self):
+        self.eq_(self.base_url(SERVER_NAME="example.com", SERVER_PORT="80"),
+                 "http://example.com/blog")
+        self.eq_(self.base_url(SERVER_NAME="example.com", SERVER_PORT="443",
+                               **{"wsgi.url_scheme": "https"}),
+                 "https://example.com/blog")
+        # 443 is not the default for http
+        self.eq_(self.base_url(SERVER_NAME="example.com", SERVER_PORT="443"),
+                 "http://example.com:443/blog")
+
+    def test_server_name_without_port(self):
+        self.eq_(self.base_url(SERVER_NAME="example.com"),
+                 "http://example.com/blog")
+
+    def test_server_name_is_percent_encoded(self):
+        self.eq_(self.base_url(SERVER_NAME='a"b', SERVER_PORT="8080"),
+                 "http://a%22b:8080/blog")
+
+    def test_no_host_information_at_all(self):
+        # a relative base
+        self.eq_(self.base_url(), "/blog")
+
 
 class TestLegitimatePaths(RequestTestBase):
     def setUp(self):
