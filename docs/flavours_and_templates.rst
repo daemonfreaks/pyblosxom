@@ -39,6 +39,13 @@ A flavour consists of at least the following templates:
 * **date_head** - shows at the start of a date
 * **date_foot** - shows at the end of a date
 
+The **content_type** and **story** templates are required: a request
+for a flavour that lacks one of them, after the templates of the
+included flavour of the same name and of the parent categories have
+been taken into account, gets the "flavour error" page, as a request
+for a flavour that doesn't exist does.  A template file that cannot
+be read as text is left out and a warning is logged.
+
 .. Note::
 
    Many plugins require additional templates to render their output in
@@ -205,6 +212,11 @@ files:
 
    For example, if ``.txt`` is the extension for entries in your blog,
    don't create a **txt** flavour!
+
+   Pyblosxom does not pick up template files in the datadir whose
+   extension is the extension of entry files: they are entries.  A
+   flavour named like the extension of your entries only works from a
+   flavour directory (for example ``txt.flav/``).
 
 
 Included flavours
