@@ -8,6 +8,9 @@
 #######################################################################
 
 import os
+from unittest import mock
+
+from Pyblosxom import tools
 from Pyblosxom.blosxom import blosxom_entry_parser
 
 from Pyblosxom.tests import UnitTestBase
@@ -72,3 +75,36 @@ class Testentryparser(UnitTestBase):
             req, entry,
             {"title": "First post!", "foo": "1",
              "body": "<p>\nFirst post!\n</p>"})
+
+    def _write_bytes(self, req, data):
+        datadir = req.get_configuration()["datadir"]
+        os.makedirs(datadir, exist_ok=True)
+        filename = os.path.join(datadir, "bad.txt")
+        with open(filename, "wb") as fp:
+            fp.write(data)
+        return filename
+
+    def test_undecodable_bytes_are_replaced_and_logged(self):
+        req = self.build_request()
+        filename = self._write_bytes(req, b"Bad \xff title\n<p>ok</p>\n")
+        with mock.patch.object(tools, "get_logger") as get_logger:
+            entry_dict = blosxom_entry_parser(filename, req)
+        self.cmpdict({"title": "Bad \ufffd title", "body": "<p>ok</p>\n"},
+                     entry_dict)
+        warning = get_logger.return_value.warning
+        self.eq_(warning.call_count, 1)
+        self.assertIn(filename, warning.call_args[0][1:])
+
+    def test_valid_file_is_not_logged(self):
+        req = self.build_request()
+        filename = self._write_bytes(
+            req, "T\u00e9st\n<p>ok</p>\n".encode("utf-8"))
+        with mock.patch.object(tools, "get_logger") as get_logger:
+            entry_dict = blosxom_entry_parser(filename, req)
+        self.eq_(entry_dict["title"], "T\u00e9st")
+        self.eq_(get_logger.call_count, 0)
+
+    def test_blog_encoding_is_used(self):
+        req = self.build_request(cfg={"blog_encoding": "latin-1"})
+        filename = self._write_bytes(req, b"T\xe9st\n<p>ok</p>\n")
+        self.eq_(blosxom_entry_parser(filename, req)["title"], "T\u00e9st")

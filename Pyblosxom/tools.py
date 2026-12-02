@@ -1346,3 +1346,35 @@ def log_caller(frame_num=1, log_file=None):
     log = getLogger(log_file)
     log.info("\n  module: %s\n  filename: %s\n  line: %s\n  subroutine: %s",
              module, filename, line, subr)
+
+
+def read_entry_lines(filename, request):
+    """Reads the lines of an entry file in the blog encoding.
+
+    Bytes that are not valid in the blog encoding (``blog_encoding``,
+    default ``utf-8``) are read as replacement characters, so that one
+    damaged file cannot break the pages that list it.  Such a file is
+    logged as a warning.
+
+    :param filename: the entry file to read
+    :param request: a standard request object
+
+    :returns: the list of lines, with their line endings
+    """
+    encoding = request.get_configuration().get("blog_encoding", "utf-8")
+    with open(filename, "r", encoding=encoding) as f:
+        try:
+            return f.readlines()
+        except UnicodeDecodeError:
+            pass
+
+    with open(filename, "r", encoding=encoding, errors="replace") as f:
+        lines = f.readlines()
+    try:
+        get_logger().warning(
+            "entry file %s is not valid %s text; read with "
+            "replacement characters", filename, encoding)
+    except Exception:
+        # logging must not be the reason an entry cannot be shown
+        pass
+    return lines

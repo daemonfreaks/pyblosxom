@@ -148,9 +148,7 @@ def blosxom_entry_parser(filename, request):
 
     entry_data = {}
 
-    f = open(filename, "r")
-    lines = f.readlines()
-    f.close()
+    lines = tools.read_entry_lines(filename, request)
 
     # the file has nothing in it...  so we're going to return a blank
     # entry data object.
