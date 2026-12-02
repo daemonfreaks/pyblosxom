@@ -4,6 +4,46 @@
 
 .. _whatsnew:
 
+What's new in 1.5.4 (December 2026)
+===================================
+
+This is the last release for Python 2 (2.6 and 2.7).  It collects the
+changes made on the master branch since 1.5.3 and gets no further
+fixes, security fixes included.  Development continues for Python 3.
+
+Pertinent to users:
+-------------------
+
+1. Added the newslists plugin: news listings for chosen categories on
+   a landing page, with dates taken from the file names.
+
+2. paginate: works with static rendering, and has links to the first
+   and the last page.
+
+3. tags: added the ``$(feed_tags)`` variable and the
+   ``tags_feed_item`` template for putting tags into feeds as
+   categories.
+
+4. readmore: uses the current flavour for the link, and copes with a
+   breakpoint that a markup plugin wrapped in tags.
+
+5. comments: fixed posting comments with AJAX.
+
+6. conditionalhttp: the ``If-Modified-Since`` check is more robust.
+
+7. Added documentation for deploying with gunicorn and with gunicorn
+   behind nginx.
+
+Pertinent to developers:
+------------------------
+
+1. The ``blosxom_*`` handlers moved from ``Pyblosxom/pyblosxom.py``
+   to ``Pyblosxom/blosxom.py``.
+
+2. Code cleanup (PEP 8), doctest fixes for Python 2.7, and tests run
+   on Travis CI for Python 2.6 and 2.7.
+
+
 What's new in 1.5.3 (July 2013)
 ===================================
 1. Minor fixes
