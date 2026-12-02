@@ -10,10 +10,13 @@
 """Tests that take a blog on disk through a whole request."""
 
 import io
+import ntpath
 import os
+from unittest import mock
 
 from Pyblosxom import plugin_utils, tools
 from Pyblosxom.pyblosxom import Pyblosxom
+from Pyblosxom.renderers import blosxom as blosxom_renderer
 from Pyblosxom.tests import UnitTestBase
 
 
@@ -240,6 +243,13 @@ class TestRendering(UnitTestBase):
                      "%2Ffoo", ".foo", "foo%00"):
             status, body = self.render(query_string="flav=" + flav)
             self.eq_(status, "404 Not Found", flav)
+
+    def test_flavour_names_with_a_windows_drive(self):
+        self.assertTrue(blosxom_renderer.is_valid_taste("foo"))
+        # with the path rules of Windows, "D:foo" is on another drive
+        with mock.patch("os.path.splitdrive", ntpath.splitdrive):
+            self.assertFalse(blosxom_renderer.is_valid_taste("D:foo"))
+            self.assertTrue(blosxom_renderer.is_valid_taste("foo"))
 
     def test_flavour_error_escapes_the_flavour_name(self):
         self.write_entry("first.txt")

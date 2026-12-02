@@ -48,6 +48,9 @@ def is_valid_taste(taste):
     for char in ("/", "\\", "\0", os.sep, os.altsep):
         if char and char in taste:
             return False
+    # on Windows a name like "D:name" is a file on another drive
+    if os.path.splitdrive(taste)[0]:
+        return False
     return True
 
 
