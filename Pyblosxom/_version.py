@@ -8,13 +8,11 @@
 #######################################################################
 
 # valid version formats:
-# * x.y      - final release
-# * x.ya1    - alpha 1
-# * x.yb1    - beta 1
-# * x.yrc1   - release candidate 1
-# * x.y.dev  - dev
+# * x.y.z      - final release
+# * x.y.zrc1   - release candidate 1
+# * x.y.z.dev  - development version between releases
 
-# see http://www.python.org/dev/peps/pep-0386/
+# see PEP 440 and docs/dev_release.rst
 
 __version__ = "2.0.0.dev"
 
