@@ -93,6 +93,15 @@ class Test_yeararchives_flavour(PluginTest):
             '<a href="http://bl.og//%s/index.rss">%s</a><br />'
             % (self.year, self.year))
 
+    def test_archivelinks_request_values_are_escaped(self):
+        self.config["archive_template"] = "%(pi_bl)s|%(flavour)s|%(Y)s"
+        data = self.request.get_data()
+        data["pi_bl"] = "/<img src=x>"
+        data["flavour"] = '"><i>'
+        self.assertEqual(
+            self.archivelinks(),
+            "/&lt;img src=x&gt;|&quot;&gt;&lt;i&gt;|%s" % self.year)
+
     def test_archivelinks_hostile_flavour_and_base_url(self):
         self.config["base_url"] = 'http://bl.og/"><b>'
         self.request.get_data()["flavour"] = '"><i>x'

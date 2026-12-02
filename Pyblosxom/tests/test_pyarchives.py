@@ -46,3 +46,13 @@ class Test_pyarchives(PluginTest):
             self.archivelinks(),
             time.strftime('<a href="http://bl.og/&quot;&gt;&lt;b&gt;/%Y/%b">'
                           '%Y-%b</a><br />', self.timetuple))
+
+    def test_request_values_are_escaped(self):
+        self.config["archive_template"] = "%(pi_bl)s|%(flavour)s|%(Y)s"
+        data = self.request.get_data()
+        data["pi_bl"] = "/<img src=x>"
+        data["flavour"] = '"><i>'
+        self.assertEqual(
+            self.archivelinks(),
+            time.strftime("/&lt;img src=x&gt;|&quot;&gt;&lt;i&gt;|%Y",
+                          self.timetuple))

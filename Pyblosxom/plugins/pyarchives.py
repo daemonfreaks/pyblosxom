@@ -50,9 +50,9 @@ This plugin comes with Pyblosxom.  To install, do the following:
     These work the same as ``time.strftime`` in python.
 
     Additionally, you can use variables from config and data.
-    ``base_url`` is escaped for HTML; the other values are used as
-    they are.  Some values in data, such as ``pi_bl`` and
-    ``flavour``, come from the request, so don't use them here.
+    ``base_url`` and the values in data that come from the request
+    (such as ``pi_bl`` and ``flavour``) are escaped for HTML; the
+    other values are used as they are.
 
     .. Note::
 
@@ -113,7 +113,11 @@ class PyblArchives:
         full_dict = {}
         full_dict.update(config)
         full_dict.update(data)
-        # base_url can come from the Host header of the request
+        # these come from the request, and so can base_url (from the
+        # Host header)
+        for key in tools.REQUEST_VARIABLES:
+            if isinstance(full_dict.get(key), str):
+                full_dict[key] = html.escape(full_dict[key])
         full_dict["base_url"] = html.escape(config.get("base_url", ""))
 
         template = config.get('archive_template',

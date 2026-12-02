@@ -51,9 +51,9 @@ This plugin comes with Pyblosxom.  To install, do the following:
     These work the same as ``time.strftime`` in python.
 
     Additionally, you can use variables from config and data.
-    ``base_url`` is escaped for HTML; the other values are used as
-    they are.  Some values in data, such as ``pi_bl`` and
-    ``flavour``, come from the request, so don't use them here.
+    ``base_url`` and the values in data that come from the request
+    (such as ``pi_bl`` and ``flavour``) are escaped for HTML; the
+    other values are used as they are.
 
     .. Note::
 

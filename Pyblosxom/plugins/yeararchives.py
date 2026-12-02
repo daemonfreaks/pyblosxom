@@ -146,7 +146,11 @@ class YearArchives:
         fulldict = {}
         fulldict.update(config)
         fulldict.update(data)
-        # base_url can come from the Host header of the request
+        # these come from the request, and so can base_url (from the
+        # Host header)
+        for key in tools.REQUEST_VARIABLES:
+            if isinstance(fulldict.get(key), str):
+                fulldict[key] = html.escape(fulldict[key])
         fulldict["base_url"] = html.escape(config.get("base_url", ""))
 
         flavour = usable_flavour(self._request, data.get("flavour"))
