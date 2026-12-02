@@ -78,9 +78,8 @@ how tag metadata is formatted, and how tag lists triggered.
     datadir + os.pardir + ``tags.index``.
 
     This file needs to be readable by the process that runs your blog.
-    This file needs to be writable by the process that creates the
-    index (it is replaced when the index is built, so the directory
-    it is in needs to be writable, too).
+    It is replaced when the index is built, so the directory it is in
+    needs to be writable by the process that creates the index.
 
     The index is a UTF-8 JSON file: an object that maps each tag to the
     list of the entry files that have the tag.  It is not a pickle
@@ -449,6 +448,8 @@ def buildtags(command, argv):
             continue
         tagsline = [t.strip() for t in tagsline.split(sep)]
         for t in tagsline:
+            if not t:
+                continue
             tags_to_files.setdefault(t, []).append(mem["filename"])
 
     savefile(tagsfile, tags_to_files)
@@ -506,9 +507,11 @@ def category_to_tags(command, argv):
         data = tools.read_entry_lines(mem, req)
         data.insert(1, tags)
 
+        # encode first: if that fails, the entry is left as it was
         encoding = config.py.get("blog_encoding", "utf-8")
-        with open(mem, "w", encoding=encoding) as fp:
-            fp.write("".join(data))
+        content = "".join(data).encode(encoding)
+        with open(mem, "wb") as fp:
+            fp.write(content)
 
         os.utime(mem, (atime, mtime))
 
@@ -572,6 +575,10 @@ def cb_filelist(args):
             data["flavour"] = ext[1:]
 
     from Pyblosxom.entries import fileentry
+    # the index can be out of date or hand-edited: only take files
+    # that are still there and are inside the datadir
+    filelist = [e for e in filelist
+                if tools.is_within(datadir, e) and os.path.isfile(e)]
     entrylist = [fileentry.FileEntry(req, e, datadir) for e in filelist]
 
     # sort the list by mtime

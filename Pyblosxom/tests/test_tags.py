@@ -409,6 +409,29 @@ class TagsEndToEndTest(UnitTestBase):
         self.assertIn("Post one", body)
         self.assertNotIn("Post two", body)
 
+    def test_index_entries_that_are_gone_or_outside_the_datadir(self):
+        self.buildtags()
+        outside = os.path.join(os.path.dirname(self.datadir), "out.txt")
+        self.write(outside, "Outside post\n#tags a\nbody\n")
+        with open(self.indexfile, encoding="utf-8") as f:
+            index = json.load(f)
+        index["a"].append(outside)
+        index["a"].append(os.path.join(self.datadir, "gone.txt"))
+        with open(self.indexfile, "w", encoding="utf-8") as f:
+            json.dump(index, f)
+
+        status, body = self.render("/tag/a")
+        self.eq_(status, "200 OK")
+        self.assertIn("Post one", body)
+        self.assertNotIn("Outside post", body)
+
+    def test_buildtags_leaves_out_empty_tags(self):
+        self.write(os.path.join(self.datadir, "four.txt"),
+                   "Post four\n#tags a, , \nbody\n")
+        self.buildtags()
+        with open(self.indexfile, encoding="utf-8") as f:
+            self.assertNotIn("", json.load(f))
+
     def test_non_ascii_tag_page(self):
         self.buildtags()
         status, body = self.render("/tag/日記")

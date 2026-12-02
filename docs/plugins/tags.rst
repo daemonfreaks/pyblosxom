@@ -79,9 +79,8 @@ how tag metadata is formatted, and how tag lists triggered.
     datadir + os.pardir + ``tags.index``.
 
     This file needs to be readable by the process that runs your blog.
-    This file needs to be writable by the process that creates the
-    index (it is replaced when the index is built, so the directory
-    it is in needs to be writable, too).
+    It is replaced when the index is built, so the directory it is in
+    needs to be writable by the process that creates the index.
 
     The index is a UTF-8 JSON file: an object that maps each tag to the
     list of the entry files that have the tag.  It is not a pickle
