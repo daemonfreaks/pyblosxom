@@ -150,14 +150,34 @@ required):
 
 ``comment_nofollow``
 
-   Set this to 1 to add ``rel="nofollow"`` attributes to links in the
-   description---these attributes are embedded in the stored
-   representation.
+   Set this to 1 to add ``rel="nofollow"`` attributes to the links in
+   comments and to ``$cmt_optionally_linked_author``.  This is applied
+   when comments are shown, so it also covers comments posted before
+   you changed it.
 
 ``comment_disable_after_x_days``
 
    Set this to a positive integer and users won't be able to leave
    comments on entries older than x days.
+
+``comment_extra_fields``
+
+   A list of names of additional form fields to store with each
+   comment, for plugins or templates that need them.  Defaults to
+   ``[]``.  The values are stored and shown as plain text, as
+   ``$cmt_<name>``.  Names must start with a letter and contain only
+   letters, digits and underscores, and can't be one of the fields
+   the plugin sets itself (``title``, ``author``, ``description``,
+   ``link``, ``email``, ``pubDate``, ``source``, ``ipaddress`` and so
+   on).
+
+   Example::
+
+      py["comment_extra_fields"] = ["location"]
+
+   Other form fields are not stored.  They are still passed to the
+   ``comment_reject`` callbacks in the comment dict, so plugins like
+   ``check_nonhuman`` keep working.
 
 
 Related files
@@ -228,13 +248,30 @@ Variables available::
 
    $cmt_title - the title of the comment
    $cmt_description - the content of the comment or excerpt of the
-                      trackback/pingback
-   $cmt_link - the pingback link referring to this entry
+                      trackback/pingback, as HTML
+   $cmt_link - the URL the commenter gave, or the pingback link
+               referring to this entry
    $cmt_author - the author of the comment or trackback
    $cmt_optionally_linked_author - the author, wrapped in an <a href> tag
                                    to their link if one was provided
+   $cmt_email - the e-mail address the commenter gave
    $cmt_pubDate - the date and time of the comment/trackback/pingback
+   $cmt_w3cdate - the same in W3C format, in UTC
+   $cmt_date - the date of the comment, in UTC
+   $cmt_time - the time of the comment in seconds since the epoch
    $cmt_source - the source of the trackback
+
+All of these are already escaped: ``$cmt_description`` and
+``$cmt_optionally_linked_author`` are safe HTML, and every other
+variable is escaped text that can be put into HTML text and into
+quoted attribute values (``value="$(cmt_author)"``).  Don't escape
+them again in HTML templates.  ``$cmt_link`` is empty unless it's an
+``http``, ``https`` or ``mailto`` URL.  In feed templates, use
+``$(cmt_description_escaped)`` as usual.
+
+The values are cleaned up when comments are shown, not only when they
+are posted, so this also holds for comments stored by older versions
+of this plugin.
 
 
 .. only:: text
@@ -267,6 +304,41 @@ Link to file: `comment-form <../_static/plugins/comments/comment-form>`_
 
 .. literalinclude:: ../_static/plugins/comments/comment-form
    :language: html
+
+
+What commenters can write
+=========================
+
+The name, title and e-mail address are plain text.  The URL must be
+an ``http``, ``https`` or ``mailto`` URL; ``http://`` is added if it
+has no scheme, and other URLs are dropped.
+
+In the body of a comment:
+
+* Line breaks are kept.  ``<p>`` and ``<br>`` also make line breaks.
+
+* These tags can be used, without attributes: ``<b>``, ``<i>``,
+  ``<em>``, ``<strong>``, ``<abbr>``, ``<acronym>``, ``<big>``,
+  ``<small>``, ``<cite>``, ``<code>``, ``<dfn>``, ``<kbd>``,
+  ``<pre>``, ``<sub>``, ``<sup>``, ``<tt>``, ``<var>``,
+  ``<blockquote>``, ``<ul>``, ``<ol>`` and ``<li>``.
+
+* ``<a href="...">`` makes a link if the URL is an ``http``,
+  ``https`` or ``mailto`` URL or a relative one.  Its other
+  attributes are dropped, and links with other URLs are shown as
+  their text only.
+
+* ``http://`` and ``https://`` URLs become links, and so does
+  ``[URL text]`` (for ``http``, ``https`` and ``mailto`` URLs).
+
+* ``*text*`` is shown in bold and ``_text_`` in italics.
+
+* Any other tag is shown as text, as typed, and so are character
+  references such as ``&amp;``.
+
+Images can't be included: ``[URL text]`` with the URL of an image
+makes a link to it, and images in comments stored by older versions
+are shown as links.
 
 
 Dealing with comment spam
@@ -421,9 +493,10 @@ nofollow support
 ================
 
 This implements Google's nofollow support for links in the body of the
-comment.  If you display the link of the comment poster in your HTML
-template then you must add the ``rel="nofollow"`` attribute to your
-template as well
+comment and in ``$cmt_optionally_linked_author`` (see
+``comment_nofollow``).  If you display ``$cmt_link`` in your own link
+in your HTML template then you must add the ``rel="nofollow"``
+attribute to your template as well
 
 
 Note to developers who are writing plugins that create comments
@@ -444,6 +517,14 @@ comments:
 3. ``file_path`` - the absolute_path plus the fn.
 
    Example: "dev/pyblosxom/staticrendering"
+
+Comments written with ``write_comment()`` may have other fields, but
+their names must be XML names (and not ``item``); fields with other
+names are not stored.  ``pubDate`` must be the time of the comment as
+a number of seconds, like ``str(time.time())``.  When comments are
+shown, ``description`` is read as HTML and cleaned up, ``title`` and
+``author`` are read as HTML and shown as text, and other fields are
+shown as text.
 
 Also, if you don't want comments for an entry, add::
 
@@ -470,19 +551,564 @@ import re
 import time
 import pickle
 import os
-import codecs
 import sys
 import subprocess
 import traceback
 import urllib
 
 from email.mime.text import MIMEText
+from html.parser import HTMLParser
 from xml.sax.saxutils import escape
 from Pyblosxom import tools
 from Pyblosxom.renderers import blosxom
 from Pyblosxom.tools import pwrap, pwrap_error
 
 LATEST_PICKLE_FILE = 'LATEST.cmt'
+
+
+# ---------------------------------------------------------------------
+# Making comment values safe for HTML
+#
+# Every value that ends up in a $cmt_* template variable goes through
+# template_vars(), both for comments read from disk and for comments
+# built from the form (previews, rejected comments, AJAX responses).
+# So what was stored by older versions of this plugin, or by other
+# plugins, is made safe when it is rendered, not only when a comment
+# is posted.
+# ---------------------------------------------------------------------
+
+# URL schemes that links in comments may use.
+SAFE_URL_SCHEMES = ('http', 'https', 'mailto')
+
+# Tags that commenters may use in the body of a comment.  None of them
+# may have attributes, except <a>, which must have an href with a safe
+# URL.
+ALLOWED_TAGS = frozenset([
+    'a', 'abbr', 'acronym', 'b', 'big', 'blockquote', 'br', 'cite',
+    'code', 'dfn', 'em', 'i', 'kbd', 'li', 'ol', 'p', 'pre', 'small',
+    'strong', 'sub', 'sup', 'tt', 'ul', 'var'])
+
+# Whitespace after these tags is dropped when a comment is posted, so
+# that lists don't get line breaks between their items.
+_STRIP_SPACE_AFTER = frozenset(['ul', '/ul', 'ol', '/ol', '/li'])
+
+# The form fields that are stored with a comment, and the names they
+# are stored under.  title, author and body are required.
+FORM_FIELDS = {'title': 'title',
+               'author': 'author',
+               'body': 'description',
+               'url': 'link',
+               'email': 'email',
+               'openid_url': 'openid_url'}
+
+# Names that only this plugin sets: other form fields are never stored
+# or made available under these names.
+RESERVED_NAMES = frozenset(list(FORM_FIELDS) + list(FORM_FIELDS.values()) + [
+    'pubDate', 'w3cdate', 'date', 'time', 'source', 'ipaddress', 'type',
+    'item', 'items', 'optionally_linked_author', 'error'])
+
+# Field names that may be stored in a comment file: XML names, without
+# the ones XML reserves and without "item", which delimits comments.
+_FIELD_NAME_RE = re.compile(r'[A-Za-z_][A-Za-z0-9_.\-]{0,63}\Z')
+
+# Form fields that are copied into the comment dict for the
+# comment_reject callbacks (check_nonhuman, for example, looks for one).
+_EXTRA_FIELD_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}\Z')
+
+# Characters that are not allowed in XML 1.0 documents.
+_XML_INVALID_RE = re.compile(
+    '[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]')
+
+# Characters that browsers strip from either end of a URL, and the
+# ones they remove anywhere in it.
+_URL_STRIP = ''.join(chr(i) for i in range(0x21))
+_URL_REMOVE_RE = re.compile('[\t\n\r]')
+_URL_CONTROL_RE = re.compile('[\x00-\x1f\x7f]')
+_URL_SCHEME_RE = re.compile(r'([A-Za-z][A-Za-z0-9+.\-]*):')
+_HOST_PORT_RE = re.compile(r'[A-Za-z0-9.\-]+:[0-9]+(?:[/?#]|\Z)')
+
+
+# What write_comment() accepts as the timestamp of a comment; it ends
+# up in the file name.
+_PUBDATE_RE = re.compile(r'[0-9]{1,15}(?:\.[0-9]{1,9})?\Z')
+
+
+def _is_inside(directory, path):
+    """Returns whether ``path`` is ``directory`` or below it, comparing
+    normalized absolute paths (symbolic links are not resolved).
+    """
+    directory = os.path.normpath(os.path.abspath(directory))
+    path = os.path.normpath(os.path.abspath(path))
+    return path == directory or path.startswith(directory.rstrip(os.sep)
+                                                + os.sep)
+
+
+def is_valid_field_name(name):
+    """Returns whether ``name`` can be stored as a field of a comment
+    file.
+    """
+    return (isinstance(name, str)
+            and bool(_FIELD_NAME_RE.match(name))
+            and not name.lower().startswith('xml')
+            and name not in ('item', 'items'))
+
+
+def safe_url(url, allow_relative=False):
+    """Returns ``url`` if a link to it can't run script, otherwise ''.
+
+    Absolute URLs must use one of ``SAFE_URL_SCHEMES``.  Relative URLs
+    (including scheme-relative ones like ``//example.com/``) are only
+    accepted if ``allow_relative`` is true.
+
+    The URL is taken as it is: it must not contain character
+    references.  Leading and trailing whitespace and control
+    characters are dropped and tabs and line breaks are removed, like
+    browsers do; any other control character makes the URL unsafe.
+
+    The result is not escaped.
+    """
+    if not isinstance(url, str):
+        return ''
+    url = _URL_REMOVE_RE.sub('', url.strip(_URL_STRIP))
+    if not url or _URL_CONTROL_RE.search(url):
+        return ''
+    match = _URL_SCHEME_RE.match(url)
+    if match:
+        if match.group(1).lower() in SAFE_URL_SCHEMES:
+            return url
+        return ''
+    if not allow_relative:
+        return ''
+    # without a valid scheme, a colon before the first /, ? or # would
+    # be odd; don't guess what a browser makes of it.
+    if ':' in re.split(r'[/?#]', url, maxsplit=1)[0]:
+        return ''
+    return url
+
+
+def massage_link(linkstring):
+    """Turns what a commenter typed into the URL field into a safe
+    absolute URL, or '' if that isn't possible.
+
+    Prepends ``http://`` if there is no scheme.  Only the schemes in
+    ``SAFE_URL_SCHEMES`` are accepted.
+    """
+    if not isinstance(linkstring, str):
+        return ''
+    for c in "<>'\"":
+        linkstring = linkstring.replace(c, '')
+    linkstring = _URL_REMOVE_RE.sub('', linkstring.strip(_URL_STRIP))
+    if not linkstring:
+        return ''
+    if linkstring.startswith('//'):
+        linkstring = 'http:' + linkstring
+    elif (not _URL_SCHEME_RE.match(linkstring)
+          or _HOST_PORT_RE.match(linkstring)):
+        linkstring = 'http://' + linkstring
+    return safe_url(linkstring)
+
+
+def escape_attr(s):
+    """Escapes ``s`` for HTML text and for quoted attribute values."""
+    return html.escape(s, quote=True)
+
+
+def _anchor(url, text_html, nofollow):
+    """Returns an <a> element.  ``url`` must be a safe, unescaped URL;
+    ``text_html`` must be safe HTML.
+    """
+    rel = 'rel="nofollow" ' if nofollow else ''
+    return '<a %shref="%s">%s</a>' % (rel, escape_attr(url), text_html)
+
+
+class _TextExtractor(HTMLParser):
+    """Collects the text of an HTML fragment, without any markup."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_data(self, data):
+        self.parts.append(data)
+
+
+def html_to_text(fragment):
+    """Returns the text of the HTML ``fragment``, with character
+    references decoded and all markup dropped.
+    """
+    if not fragment:
+        return ''
+    parser = _TextExtractor()
+    parser.feed(fragment)
+    parser.close()
+    return ''.join(parser.parts)
+
+
+def _collapse_space(text):
+    return ' '.join(text.split())
+
+
+# The wiki-like syntax in comment bodies: [url text] and plain URLs
+# become links.
+_LINK_RE = re.compile(
+    r'\[(?P<burl>[A-Za-z][A-Za-z0-9+.\-]*:[^\s\]]+)[ \t]+(?P<btext>[^\]\n]*)\]'
+    r'|(?<![^\s.:;?\-\]<(])'
+    r'(?P<url>https?://[-\w;/?:@&=+$.!~*\'()%,#]+[\w/])'
+    r'(?=$|[\s.:;?\-\[\]>)])')
+# *strong* and _emphasis_
+_EMPHASIS_RE = re.compile(r'\*(?P<b>\w[^\n]*?)\*|\b_(?P<em>\w[^\n]*?)_\b')
+
+
+class _CommentCleaner(HTMLParser):
+    """Turns a comment body into safe HTML.
+
+    The input is parsed and only the tags in ``ALLOWED_TAGS`` are
+    written out again, without attributes, except for the href of <a>,
+    which must be a safe URL.  Text is always escaped.
+
+    There are two modes:
+
+    * ``posting``: the input is what a commenter typed.  Character
+      references are shown as typed (``&amp;`` stays ``&amp;``),
+      tags that aren't allowed are shown as text, line breaks become
+      <br />, and the wiki-like syntax is turned into links and
+      emphasis.  <p> and <br> become line breaks.
+
+    * otherwise the input is HTML stored by this plugin (by this or an
+      older version, or by another plugin).  Tags that aren't allowed
+      are dropped, but their text is kept; images become links.
+
+    The output of either mode comes out of the second mode unchanged,
+    so stored comments can be cleaned again every time they are
+    rendered.
+    """
+
+    def __init__(self, posting, nofollow):
+        super().__init__(convert_charrefs=True)
+        self.posting = posting
+        self.nofollow = nofollow
+        # ('text', text, inside_a) or ('html', markup, tag)
+        self.items = []
+        # open tags: (tag, written)
+        self.stack = []
+
+    # -- collecting -------------------------------------------------
+
+    def _in_anchor(self):
+        return any(tag == 'a' and written for tag, written in self.stack)
+
+    def _text(self, text):
+        if text:
+            self.items.append(('text', text, self._in_anchor()))
+
+    def _html(self, markup, tag):
+        self.items.append(('html', markup, tag))
+
+    def _close_to(self, tag):
+        while self.stack:
+            open_tag, written = self.stack.pop()
+            if written:
+                self._html('</%s>' % open_tag, '/' + open_tag)
+            if open_tag == tag:
+                return
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('br', 'p') and self.posting:
+            self._text('\n' if tag == 'br' else '\n\n')
+            return
+        if tag == 'br':
+            self._html('<br />', 'br')
+            return
+        if tag == 'img' and not self.posting:
+            # older versions made images out of [url.png alt]; show
+            # them as links to the image
+            src = safe_url(dict(attrs).get('src') or '')
+            if src:
+                alt = dict(attrs).get('alt') or src
+                if self._in_anchor():
+                    self._text(alt)
+                else:
+                    self._html(_anchor(src, escape_attr(alt), self.nofollow),
+                               'img')
+            return
+        if tag not in ALLOWED_TAGS:
+            if self.posting:
+                self._text(self.get_starttag_text())
+            return
+        if tag == 'a':
+            if self._in_anchor():
+                self._close_to('a')
+            href = None
+            for name, value in attrs:
+                if name == 'href':
+                    href = value
+                    break
+            url = safe_url(href or '', allow_relative=True)
+            if not url:
+                # keep the text, drop the link
+                self.stack.append(('a', False))
+                return
+            rel = 'rel="nofollow" ' if self.nofollow else ''
+            self._html('<a %shref="%s">' % (rel, escape_attr(url)), 'a')
+            self.stack.append(('a', True))
+            return
+        self._html('<%s>' % tag, tag)
+        self.stack.append((tag, True))
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag in ALLOWED_TAGS and tag not in ('br', 'p'):
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        if tag in ('br', 'p') and self.posting:
+            self._text('\n' if tag == 'br' else '\n\n')
+            return
+        if tag == 'br':
+            self._html('<br />', 'br')
+            return
+        if tag in ALLOWED_TAGS and any(t == tag for t, _ in self.stack):
+            self._close_to(tag)
+            return
+        if self.posting:
+            self._text('</%s>' % tag)
+
+    def handle_data(self, data):
+        self._text(data)
+
+    def _as_text(self, text):
+        if self.posting:
+            self._text(text)
+
+    def handle_comment(self, data):
+        self._as_text('<!--%s-->' % data)
+
+    def handle_decl(self, decl):
+        self._as_text('<!%s>' % decl)
+
+    def handle_pi(self, data):
+        self._as_text('<?%s>' % data)
+
+    def unknown_decl(self, data):
+        self._as_text('<![%s]>' % data)
+
+    # -- writing ----------------------------------------------------
+
+    def _format_plain(self, text):
+        out = html.escape(text, quote=False)
+        if self.posting:
+            out = out.replace('\n', '<br />\n')
+            out = re.sub('  +', '&#160; ', out)
+        return out
+
+    def _format_emphasis(self, text):
+        out = []
+        pos = 0
+        for match in _EMPHASIS_RE.finditer(text):
+            out.append(self._format_plain(text[pos:match.start()]))
+            if match.group('b') is not None:
+                out.append('<b>%s</b>' % self._format_plain(match.group('b')))
+            else:
+                out.append('<em>%s</em>'
+                           % self._format_plain(match.group('em')))
+            pos = match.end()
+        out.append(self._format_plain(text[pos:]))
+        return ''.join(out)
+
+    def _format_wiki(self, text):
+        out = []
+        pos = 0
+        for match in _LINK_RE.finditer(text):
+            if match.group('burl') is not None:
+                url = safe_url(match.group('burl'))
+                link_text = match.group('btext').strip() or url
+            else:
+                url = safe_url(match.group('url'))
+                link_text = url
+            if not url:
+                continue
+            out.append(self._format_emphasis(text[pos:match.start()]))
+            out.append(_anchor(url, self._format_plain(link_text),
+                               self.nofollow))
+            pos = match.end()
+        out.append(self._format_emphasis(text[pos:]))
+        return ''.join(out)
+
+    def result(self):
+        if self.posting:
+            # let the parser handle all it can, then show what's left
+            # (like an unfinished tag at the end) as text instead of
+            # dropping it
+            self.goahead(0)
+            rest, self.rawdata = self.rawdata, ''
+            self._text(html.unescape(rest))
+        self.close()
+        self._close_to(None)
+
+        # merge neighbouring text
+        items = []
+        for item in self.items:
+            if item[0] == 'text' and items and items[-1][0] == 'text':
+                items[-1] = ('text', items[-1][1] + item[1], item[2])
+            else:
+                items.append(item)
+
+        if self.posting:
+            # drop leading and trailing whitespace, and whitespace
+            # after list tags
+            # the text item that only has closing tags after it, if
+            # there is one
+            last = None
+            for i in range(len(items) - 1, -1, -1):
+                if items[i][0] == 'text':
+                    last = i
+                    break
+                if not items[i][2].startswith('/'):
+                    break
+            prev_tag = None
+            for i, item in enumerate(items):
+                if item[0] == 'text':
+                    text = item[1]
+                    if prev_tag is None or prev_tag in _STRIP_SPACE_AFTER:
+                        text = text.lstrip()
+                    if i == last:
+                        text = text.rstrip()
+                    items[i] = ('text', text, item[2])
+                else:
+                    prev_tag = item[2]
+
+        out = []
+        for item in items:
+            if item[0] == 'html':
+                out.append(item[1])
+            elif self.posting and not item[2]:
+                out.append(self._format_wiki(item[1]))
+            else:
+                out.append(self._format_plain(item[1]))
+        return ''.join(out)
+
+
+def clean_html(fragment, nofollow=False):
+    """Returns the comment HTML ``fragment`` as safe HTML.
+
+    ``fragment`` is HTML stored by this plugin.  See
+    ``_CommentCleaner``.
+    """
+    if not fragment:
+        return ''
+    cleaner = _CommentCleaner(posting=False, nofollow=nofollow)
+    cleaner.feed(fragment)
+    return cleaner.result()
+
+
+def sanitize(body, nofollow=False):
+    """Turns the body of a comment, as typed by the commenter, into
+    safe HTML.  See the module documentation for the markup that
+    commenters can use.
+    """
+    if not body:
+        return ''
+    body = body.replace('\r\n', '\n').replace('\r', '\n')
+    cleaner = _CommentCleaner(posting=True, nofollow=nofollow)
+    # character references are shown as typed
+    cleaner.feed(body.replace('&', '&amp;'))
+    return cleaner.result()
+
+
+def _is_nofollow(config):
+    return config.get('comment_nofollow') in (1, True)
+
+
+def template_vars(comment, config):
+    """Returns the template variables (``cmt_*``) for a comment.
+
+    ``comment`` maps field names to the values as they are stored in
+    a comment file (or would be).  Every returned value is safe to put
+    into HTML text and into quoted attribute values; ``cmt_link`` and
+    ``cmt_openid_url`` are safe absolute URLs, escaped.
+    """
+    nofollow = _is_nofollow(config)
+    c = {}
+    for name, value in comment.items():
+        if not is_valid_field_name(name):
+            continue
+        if not isinstance(value, str):
+            value = str(value)
+        if name == 'description':
+            c['cmt_description'] = clean_html(value, nofollow)
+        elif name in ('title', 'author'):
+            # stored as HTML by this plugin
+            c['cmt_' + name] = escape_attr(
+                _collapse_space(html_to_text(value)))
+        elif name in ('link', 'openid_url'):
+            c['cmt_' + name] = escape_attr(safe_url(value))
+        elif name in ('pubDate', 'time', 'w3cdate', 'date',
+                      'optionally_linked_author', 'item', 'items'):
+            continue
+        else:
+            # everything else is stored as plain text
+            c['cmt_' + name] = escape_attr(value)
+
+    for name in ('title', 'author', 'description', 'link', 'source'):
+        c.setdefault('cmt_' + name, '')
+
+    cmt_time = float(comment['pubDate'])
+    c['cmt_time'] = cmt_time
+    c['cmt_pubDate'] = time.ctime(cmt_time)
+    c['cmt_w3cdate'] = time.strftime('%Y-%m-%dT%H:%M:%SZ',
+                                     time.gmtime(cmt_time))
+    c['cmt_date'] = time.strftime('%a %d %b %Y', time.gmtime(cmt_time))
+
+    link = safe_url(comment.get('link', ''))
+    if link:
+        c['cmt_optionally_linked_author'] = _anchor(link, c['cmt_author'],
+                                                    nofollow)
+    else:
+        c['cmt_optionally_linked_author'] = c['cmt_author']
+    return c
+
+
+def _form_value(form, name, encoding='utf-8'):
+    """Returns the value of the first form field ``name`` as a string,
+    or None if there's no such field.
+    """
+    if name not in form:
+        return None
+    value = form.getfirst(name, '') if hasattr(form, 'getfirst') \
+        else form[name].value
+    if isinstance(value, bytes):
+        value = value.decode(encoding, 'replace')
+    if not isinstance(value, str):
+        value = str(value)
+    return value
+
+
+def comment_from_form(form, config, encoding='utf-8'):
+    """Builds a comment from the form fields in ``FORM_FIELDS``, as it
+    is stored in a comment file: title and author as escaped text, the
+    body as safe HTML, URLs checked with ``massage_link()`` and e-mail
+    as text.
+
+    Raises ``KeyError`` if title, author or body is missing.
+    """
+    values = {}
+    for field in FORM_FIELDS:
+        values[field] = _form_value(form, field, encoding)
+    for field in ('title', 'author', 'body'):
+        if values[field] is None:
+            raise KeyError(field)
+    values = dict((k, v or '') for k, v in values.items())
+
+    cdict = {'title': html.escape(_collapse_space(values['title']),
+                                  quote=False),
+             'author': html.escape(_collapse_space(values['author']),
+                                   quote=False),
+             'link': massage_link(values['url']),
+             'description': sanitize(values['body'], _is_nofollow(config))}
+    if values['email']:
+        cdict['email'] = _collapse_space(values['email'])
+    if values['openid_url']:
+        cdict['openid_url'] = massage_link(values['openid_url'])
+    return cdict
 
 
 def cb_start(args):
@@ -599,9 +1225,8 @@ def read_comments(entry, config):
     comments = []
     for f in filelist:
         comments += read_file(f, config)
-    comments = [(cmt['cmt_time'], cmt) for cmt in comments]
-    comments.sort()
-    return [c[1] for c in comments]
+    comments.sort(key=lambda cmt: cmt['cmt_time'])
+    return comments
 
 
 def cmt_expr(entry, config):
@@ -638,25 +1263,49 @@ def read_file(filename, config):
     from xml.sax.handler import feature_namespaces, ContentHandler
 
     class cmt_handler(ContentHandler):
+        """Collects the fields of each <item>: the text of its child
+        elements.  Elements nested deeper only add their text.
+        """
         def __init__(self, cmts):
             self.cmts = cmts
-        def startElement(self, name, atts):
-            if name == 'item':
-                self.cur_cmt = {}
-            self._data = ""
-        def endElement(self, name):
-            self.cur_cmt['cmt_' + name] = self._data
-            if name == 'item':
-                self.cmts.append(self.cur_cmt)
-        def characters(self, content):
-            self._data += content
+            self.cur_cmt = None
+            self.field = None
+            self.depth = 0
+            self._data = []
 
-    cmts = []
+        def startElement(self, name, atts):
+            if self.cur_cmt is None:
+                if name == 'item':
+                    self.cur_cmt = {}
+                    self.depth = 0
+                return
+            self.depth += 1
+            if self.depth == 1:
+                self.field = name
+                self._data = []
+
+        def endElement(self, name):
+            if self.cur_cmt is None:
+                return
+            if self.depth == 0:
+                self.cmts.append(self.cur_cmt)
+                self.cur_cmt = None
+                return
+            if self.depth == 1:
+                self.cur_cmt[self.field] = ''.join(self._data)
+                self.field = None
+            self.depth -= 1
+
+        def characters(self, content):
+            if self.field is not None:
+                self._data.append(content)
+
+    stored = []
 
     try:
         parser = make_parser()
         parser.setFeature(feature_namespaces, 0)
-        handler = cmt_handler(cmts)
+        handler = cmt_handler(stored)
         parser.setContentHandler(handler)
         parser.parse(filename)
 
@@ -667,22 +1316,13 @@ def read_file(filename, config):
                      (filename, traceback.format_exception(*sys.exc_info())))
         return []
 
-    for cmt in cmts:
-        # time.time()
-        cmt['cmt_time'] = float(cmt['cmt_pubDate'])
-        # pretty time
-        cmt['cmt_pubDate'] = time.ctime(float(cmt['cmt_pubDate']))
-        cmt['cmt_w3cdate'] = time.strftime('%Y-%m-%dT%H:%M:%SZ',
-                                           time.gmtime(cmt['cmt_time']))
-        cmt['cmt_date'] = time.strftime('%a %d %b %Y',
-                                        time.gmtime(cmt['cmt_time']))
-        if cmt['cmt_link']:
-            link = add_dont_follow('<a href="%s">%s</a>' %
-                                   (cmt['cmt_link'], cmt['cmt_author']),
-                                   config)
-            cmt['cmt_optionally_linked_author'] = link
-        else:
-            cmt['cmt_optionally_linked_author'] = cmt['cmt_author']
+    cmts = []
+    for fields in stored:
+        try:
+            cmts.append(template_vars(fields, config))
+        except (KeyError, ValueError, OverflowError, OSError):
+            tools.get_logger().error(
+                "bad comment in %s: no valid pubDate" % filename)
 
     return cmts
 
@@ -708,31 +1348,55 @@ def write_comment(request, config, data, comment, encoding):
         return "No such entry exists."
 
     entry = data['entry_list'][0]
-    cdir = os.path.join(config['comment_dir'], entry['absolute_path'])
-    cdir = os.path.normpath(cdir)
+    logger = tools.get_logger()
+
+    # the timestamp is part of the file name: only accept a plain number
+    pub_date = comment.get('pubDate')
+    if not isinstance(pub_date, str) or not _PUBDATE_RE.match(pub_date):
+        logger.error("not storing comment with invalid pubDate %r"
+                     % (pub_date,))
+        return "Internal error: Your comment could not be saved."
+
+    comment_dir = config['comment_dir']
+    cdir = os.path.normpath(os.path.join(comment_dir, entry['absolute_path']))
+    cfn = os.path.join(cdir, "%s-%s.%s" % (entry['fn'], pub_date,
+                                           config['comment_draft_ext']))
+    if not _is_inside(comment_dir, cfn):
+        logger.error("not storing comment outside of comment_dir: %r"
+                     % (cfn,))
+        return "Internal error: Your comment could not be saved."
+
     if not os.path.isdir(cdir):
         os.makedirs(cdir)
 
-    cfn = os.path.join(cdir, entry['fn'] + "-" + comment['pubDate'] + "." + config['comment_draft_ext'])
-
-    def make_xml_field(name, field):
-        return "<" + name + ">" + html.escape(field.get(name, "")) + "</"+name+">\n";
+    def make_xml_field(name, value):
+        if value is None:
+            value = ""
+        elif not isinstance(value, str):
+            value = str(value)
+        value = _XML_INVALID_RE.sub("", value)
+        return "<%s>%s</%s>\n" % (name, html.escape(value), name)
 
     filedata = '<?xml version="1.0" encoding="%s"?>\n' % encoding
     filedata += "<item>\n"
     for key in comment:
-        filedata += make_xml_field(key, comment)
+        if not is_valid_field_name(key):
+            tools.get_logger().error(
+                "not storing comment field with invalid name %r" % (key,))
+            continue
+        filedata += make_xml_field(key, comment[key])
     filedata += "</item>\n"
 
-    try :
-        cfile = codecs.open(cfn, "w", encoding)
-    except IOError:
+    try:
+        # characters the encoding can't represent are written as
+        # character references, which the XML parser reads back
+        with open(cfn, "w", encoding=encoding,
+                  errors="xmlcharrefreplace") as cfile:
+            cfile.write(filedata)
+    except (OSError, LookupError):
         logger = tools.get_logger()
-        logger.error("couldn't open comment file '%s' for writing" % cfn)
+        logger.error("couldn't write comment file '%s'" % cfn)
         return "Internal error: Your comment could not be saved."
-
-    cfile.write(filedata)
-    cfile.close()
 
     # write latest pickle
     latest = None
@@ -798,14 +1462,16 @@ def send_email(config, entry, comment, comment_dir, comment_filename):
         from rfc822 import formatdate
     from socket import gethostbyaddr
 
-    author = escape_smtp_commands(clean_author(comment['author']))
-    description = escape_smtp_commands(comment['description'])
+    # the author is stored as escaped text
+    author = escape_smtp_commands(clean_author(
+        html_to_text(comment.get('author', ''))))
+    description = escape_smtp_commands(comment.get('description', ''))
     ipaddress = escape_smtp_commands(comment.get('ipaddress', '?'))
 
     if 'comment_smtp_from' in config:
         email = config['comment_smtp_from']
     else:
-        email = escape_smtp_commands(clean_author(comment['email']))
+        email = escape_smtp_commands(clean_author(comment.get('email', '')))
 
     try:
         curl = "%s/%s" % (config['base_url'],
@@ -911,7 +1577,8 @@ def clean_author(s):
 
     @returns the sanitized string
     """
-    return s.splitlines()[0]
+    lines = s.splitlines()
+    return lines[0] if lines else ''
 
 
 def escape_smtp_commands(s):
@@ -931,93 +1598,6 @@ def escape_smtp_commands(s):
     s = re.sub('([Ff]rom:.*)',repl_fn,s)
     s = re.sub('([Ss]ubject:.*)',repl_fn,s)
     return s
-
-
-def sanitize(body):
-    """
-    This code shamelessly lifted from Sam Ruby's mombo/post.py
-    """
-    body=re.sub(r'\s+$','',body)
-    body=re.sub('\r\n?','\n', body)
-
-    # naked urls become hypertext links
-    body=re.sub('(^|[\\s.:;?\\-\\]<])' +
-                '(http://[-\\w;/?:@&=+$.!~*\'()%,#]+[\\w/])' +
-                '(?=$|[\\s.:;?\\-\\[\\]>])',
-                '\\1<a href="\\2">\\2</a>',body)
-
-    # html characters used in text become escaped
-    body = escape(body)
-
-    # passthru <a href>, <em>, <i>, <b>, <blockquote>, <br/>, <p>,
-    # <abbr>, <acronym>, <big>, <cite>, <code>, <dfn>, <kbd>, <pre>, <small>
-    # <strong>, <sub>, <sup>, <tt>, <var>, <ul>, <ol>, <li>
-    body = re.sub('&lt;a href="([^"]*)"&gt;([^&]*)&lt;/a&gt;',
-                  '<a href="\\1">\\2</a>', body)
-    body = re.sub('&lt;a href=\'([^\']*)\'&gt;([^&]*)&lt;/a&gt;',
-                  '<a href="\\1">\\2</a>', body)
-    body = re.sub('&lt;em&gt;([^&]*)&lt;/em&gt;', '<em>\\1</em>', body)
-    body = re.sub('&lt;i&gt;([^&]*)&lt;/i&gt;', '<i>\\1</i>', body)
-    body = re.sub('&lt;b&gt;([^&]*)&lt;/b&gt;', '<b>\\1</b>', body)
-    body = re.sub('&lt;blockquote&gt;([^&]*)&lt;/blockquote&gt;',
-                  '<blockquote>\\1</blockquote>', body)
-    body = re.sub('&lt;br\\s*/?&gt;\n?', '\n', body)
-
-    body = re.sub('&lt;abbr&gt;([^&]*)&lt;/abbr&gt;', '<abbr>\\1</abbr>', body)
-    body = re.sub('&lt;acronym&gt;([^&]*)&lt;/acronym&gt;', '<acronym>\\1</acronym>', body)
-    body = re.sub('&lt;big&gt;([^&]*)&lt;/big&gt;', '<big>\\1</big>', body)
-    body = re.sub('&lt;cite&gt;([^&]*)&lt;/cite&gt;', '<cite>\\1</cite>', body)
-    body = re.sub('&lt;code&gt;([^&]*)&lt;/code&gt;', '<code>\\1</code>', body)
-    body = re.sub('&lt;dfn&gt;([^&]*)&lt;/dfn&gt;', '<dfn>\\1</dfn>', body)
-    body = re.sub('&lt;kbd&gt;([^&]*)&lt;/kbd&gt;', '<kbd>\\1</kbd>', body)
-    body = re.sub('&lt;pre&gt;([^&]*)&lt;/pre&gt;', '<pre>\\1</pre>', body)
-    body = re.sub('&lt;small&gt;([^&]*)&lt;/small&gt;', '<small>\\1</small>', body)
-    body = re.sub('&lt;strong&gt;([^&]*)&lt;/strong&gt;', '<strong>\\1</strong>', body)
-    body = re.sub('&lt;sub&gt;([^&]*)&lt;/sub&gt;', '<sub>\\1</sub>', body)
-    body = re.sub('&lt;sup&gt;([^&]*)&lt;/sup&gt;', '<sup>\\1</sup>', body)
-    body = re.sub('&lt;tt&gt;([^&]*)&lt;/tt&gt;', '<tt>\\1</tt>', body)
-    body = re.sub('&lt;var&gt;([^&]*)&lt;/var&gt;', '<var>\\1</var>', body)
-
-    # handle lists
-    body = re.sub('&lt;ul&gt;\\s*', '<ul>', body)
-    body = re.sub('&lt;/ul&gt;\\s*', '</ul>', body)
-    body = re.sub('&lt;ol&gt;\\s*', '<ol>', body)
-    body = re.sub('&lt;/ol&gt;\\s*', '</ol>', body)
-    body = re.sub('&lt;li&gt;([^&]*)&lt;/li&gt;\\s*', '<li>\\1</li>', body)
-    body = re.sub('&lt;li&gt;', '<li>', body)
-
-    body = re.sub('&lt;/?p&gt;', '\n\n', body).strip()
-
-    # wiki like support: _em_, *b*, [url title]
-    body = re.sub(r'\b_(\w.*?)_\b', r'<em>\1</em>', body)
-    body = re.sub(r'\*(\w.*?)\*', r'<b>\1</b>', body)
-    body = re.sub(r'\[(\w+:\S+\.gif) (.*?)\]', r'<img src="\1" alt="\2" />', body)
-    body = re.sub(r'\[(\w+:\S+\.jpg) (.*?)\]', r'<img src="\1" alt="\2" />', body)
-    body = re.sub(r'\[(\w+:\S+\.png) (.*?)\]', r'<img src="\1" alt="\2" />', body)
-    body = re.sub(r'\[(\w+:\S+) (.*?)\]', r'<a href="\1">\2</a>', body).strip()
-
-    # unordered lists: consecutive lines starting with spaces and an asterisk
-    chunk = re.compile(r'^( *\*.*(?:\n *\*.*)+)',re.M).split(body)
-    for i in range(1, len(chunk), 2):
-        html, stack = '', ['']
-        for indent, line in re.findall(r'( +)\* +(.*)', chunk[i]) + [('','')]:
-            if indent > stack[-1]:
-                stack, html = stack + [indent], html + '<ul>\r'
-            while indent<stack[-1]:
-                stack, html = stack[:-1], html + '</ul>\r'
-            if line:
-                html += '<li>' + line + '</li>\r'
-            chunk[i] = html
-
-    # white space
-    chunk = re.split('\n\n+', ''.join(chunk))
-    body = re.sub('\n', '<br />\n', body)
-    body = re.compile('<p>(<ul>.*?</ul>)\r</p>?', re.M).sub(r'\1', body)
-    body = re.compile('<p>(<blockquote>.*?</blockquote>)</p>?', re.M).sub(r'\1', body)
-    body = re.sub('\r', '\n', body)
-    body = re.sub('  +', '&nbsp; ', body)
-
-    return body
 
 
 def dont_follow(mo):
@@ -1085,41 +1665,29 @@ def cb_prepare(args):
         encoding = config.get('blog_encoding', 'utf-8')
         decode_form(form, encoding)
 
-        body = form['body'].value
-        author = form['author'].value
-        title = form['title'].value
-        url = ('url' in form and [form['url'].value] or [''])[0]
+        cdict = comment_from_form(form, config, encoding)
 
-        # sanitize incoming data
-        body = sanitize(body)
-        author = sanitize(author)
-        title = sanitize(title)
-
-        # it doesn't make sense to add nofollow to link here, but we should
-        # escape it. If you don't like the link escaping, I'm not attached
-        # to it.
         cmt_time = time.time()
-        w3cdate = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(cmt_time))
-        date = time.strftime('%a %d %b %Y', time.gmtime(cmt_time))
-        cdict = {'title': title,
-                 'author': author,
-                 'pubDate': str(cmt_time),
-                 'w3cdate': w3cdate,
-                 'date': date,
-                 'link': massage_link(url),
-                 'source': '',
-                 'description': add_dont_follow(body, config)}
+        cdict.update({
+            'pubDate': str(cmt_time),
+            'w3cdate': time.strftime('%Y-%m-%dT%H:%M:%SZ',
+                                     time.gmtime(cmt_time)),
+            'date': time.strftime('%a %d %b %Y', time.gmtime(cmt_time)),
+            'source': '',
+            'ipaddress': py_http.get('REMOTE_ADDR', '')})
 
-        keys = list(form.keys())
-        keys = [k for k in keys
-                if k not in ["title", "url", "author", "body", "description"]]
-        for k in keys:
-            cdict[k] = form[k].value
-
-        if 'email' in form:
-            cdict['email'] = form['email'].value
-
-        cdict['ipaddress'] = py_http.get('REMOTE_ADDR', '')
+        # Other form fields are passed to the comment_reject callbacks
+        # (check_nonhuman looks for one), but never under a name this
+        # plugin uses.  They are only stored if they are listed in
+        # comment_extra_fields.
+        extra_fields = []
+        for name in form.keys():
+            if ((name in RESERVED_NAMES or name in cdict
+                 or not _EXTRA_FIELD_NAME_RE.match(name)
+                 or name.lower().startswith('xml'))):
+                continue
+            cdict[name] = _form_value(form, name, encoding)
+            extra_fields.append(name)
 
         # record the comment's timestamp, so we can extract it and send it
         # back alone, without the rest of the page, if the request was ajax.
@@ -1138,8 +1706,12 @@ def cb_prepare(args):
             data["comment_message"] = reject_message
             data["rejected"] = True
         else:
-            data["comment_message"] = write_comment(request, config, data, \
-                                                   cdict, encoding)
+            stored_extras = config.get('comment_extra_fields', [])
+            for name in extra_fields:
+                if name not in stored_extras:
+                    cdict.pop(name, None)
+            data["comment_message"] = write_comment(request, config, data,
+                                                    cdict, encoding)
 
 
 class AjaxRenderer(blosxom.Renderer):
@@ -1206,16 +1778,6 @@ def cb_handle(args):
                 response.write(f.read())
                 f.close()
                 return True
-
-
-def massage_link(linkstring):
-    """Don't allow html in the link string. Prepend http:// if there isn't
-    already a protocol."""
-    for c in "<>'\"":
-        linkstring = linkstring.replace(c, '')
-    if linkstring and linkstring.find(':') == -1:
-        linkstring = 'http://' + linkstring
-    return linkstring
 
 
 def decode_form(d, blog_encoding):
@@ -1306,41 +1868,20 @@ def build_preview_comment(form, entry, config):
     @param config: the pyblosxom configuration settings
     @type config: dictionary
 
-    @return: the comment HTML, a string
+    @return: the comment's template variables, a dict
+
+    The comment goes through the same code as comments that are
+    stored and read back, so the variables are just as safe.
     """
-    c = {}
-    # required fields
+    encoding = config.get('blog_encoding', 'utf-8')
     try:
-        c['cmt_time'] = float(time.time())
-        c['cmt_author'] = form['author'].value
-        c['cmt_title'] = form['title'].value
-        c['cmt_item'] = sanitize(form['body'].value)
-        cmt_time = time.time()
-        c['cmt_pubDate'] = time.ctime(cmt_time)
-        c['cmt_w3cdate'] = time.strftime('%Y-%m-%dT%H:%M:%SZ',
-                                         (time.gmtime(cmt_time)))
-        c['cmt_date'] = time.strftime('%a %d %b %Y',
-                                      time.gmtime(cmt_time))
-        c['cmt_description'] = sanitize(form['body'].value)
-
-        # optional fields
-        c['cmt_optionally_linked_author'] = c['cmt_author']
-        if 'url' in form:
-            c['cmt_link'] = massage_link(form['url'].value)
-            if c['cmt_link']:
-                link = add_dont_follow('<a href="%s">%s</a>' %
-                                       (c['cmt_link'], c['cmt_author']),
-                                       config)
-                c['cmt_optionally_linked_author'] = link
-
-        if 'openid_url' in form:
-            c['cmt_openid_url'] = massage_link(form['openid_url'].value)
-
-        if 'email' in form:
-            c['cmt_email'] = form['email'].value
-
+        comment = comment_from_form(form, config, encoding)
+        comment['pubDate'] = str(time.time())
+        c = template_vars(comment, config)
+        # kept for templates written for older versions
+        c['cmt_item'] = c['cmt_description']
     except KeyError as e:
-        c['cmt_error'] = 'Missing value: %s' % e
+        c = {'cmt_error': escape_attr('Missing value: %s' % e)}
 
     entry.update(c)
     return c

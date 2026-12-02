@@ -245,6 +245,7 @@ class PluginTest(unittest.TestCase):
         # use inject_callback() to inject a callback.
         self.injected_callbacks = {}
         orig_run_callback = tools.run_callback
+        self._orig_run_callback = orig_run_callback
 
         def intercept_callback(name, args, **kwargs):
             if name in self.injected_callbacks:
@@ -256,6 +257,9 @@ class PluginTest(unittest.TestCase):
 
     def tearDown(self):
         """Subclasses should call this in their tearDown() methods."""
+        # undo the interception set up in setUp(), so that callbacks
+        # injected by this test don't leak into later tests
+        tools.run_callback = self._orig_run_callback
         self.delete_datadir()
 
     def delete_datadir(self):
