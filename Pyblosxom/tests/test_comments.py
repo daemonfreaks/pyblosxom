@@ -304,7 +304,13 @@ class TestComments(PluginTest):
                                 expected_url='http://script arg=value')
 
         # http:// should only be added if there isn't already a protocol
-        self.check_comment_file(url='xmpp:me@jabber.org')
+        self.check_comment_file(url='https://example.com/')
+        self.check_comment_file(url='mailto:me@example.com')
+
+        # only http, https and mailto links are stored; other schemes
+        # could run script when the link is clicked
+        self.check_comment_file(url='xmpp:me@jabber.org', expected_url='')
+        self.check_comment_file(url='javascript:alert(1)', expected_url='')
 
     def test_cb_prepare_nofollow(self):
         """Nofollow support should add rel="nofollow" to links in the
