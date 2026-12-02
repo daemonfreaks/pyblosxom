@@ -59,7 +59,7 @@ in detail:
 3. how to configure it
 4. the license the plugin is distributed under
 5. and any copyright information you have
-6. any notes about requirements (e.g. "Requires Python 2.3 or greater")
+6. any notes about requirements (e.g. "Requires Python 3.11 or greater")
 
 For example, this is at the top of Will's wbgpager plugin::
 
@@ -226,11 +226,11 @@ pycategories)::
     def verify_installation(request):
         config = request.get_configuration()
 
-        if not config.has_key("category_flavour"):
-            print "missing optional config property 'category_flavour' "
-            print "which allows you to specify the flavour for the category "
-            print "link.  refer to pycategory plugin documentation for more "
-            print "details."
+        if "category_flavour" not in config:
+            print("missing optional config property 'category_flavour' ")
+            print("which allows you to specify the flavour for the category ")
+            print("link.  refer to pycategory plugin documentation for more ")
+            print("details.")
         return 1
 
 
@@ -257,11 +257,11 @@ plugin::
     def verify_installation(request):
         config = request.get_configuration()
         if config.get("num_entries", 0) == 0:
-            print "missing config property 'num_entries'.  wbgpager won't do "
-            print "anything without num_entries set.  either set num_entries "
-            print "to a positive integer, or disable the wbgpager plugin."
-            print "see the documentation at the top of the wbgpager plugin "
-            print "code file for more details."
+            print("missing config property 'num_entries'.  wbgpager won't do ")
+            print("anything without num_entries set.  either set num_entries ")
+            print("to a positive integer, or disable the wbgpager plugin.")
+            print("see the documentation at the top of the wbgpager plugin ")
+            print("code file for more details.")
             return 0
 
         return 1
@@ -302,7 +302,7 @@ in the data dict of the Request object.  For example::
         request = args["request"]
         data = request.get_data()
 
-        if ((data.has_key(STATE_KEY) 
+        if ((STATE_KEY in data 
              and data[STATE_KEY]["blah"] == "blahblah")):
             pass
             # ...
@@ -485,7 +485,7 @@ To write a new command, you must:
 For example, this adds a command to print command line arguments::
 
     def printargs(command, argv):
-        print argv
+        print(argv)
         return 0
 
     def cb_commandline(args):

@@ -29,11 +29,10 @@ three basic steps to get Pyblosxom running your blog:
    This is covered by the rest of the documentation.
 
 
-If the instructions here don't meet your needs, ask us on the
-pyblosxom-users mailing list or on IRC.  Information for both is on
-the `website`_.
+If the instructions here don't meet your needs, open an issue in the
+`issue tracker`_.
 
-.. _website: http://pyblosxom.github.com/
+.. _issue tracker: https://github.com/daemonfreaks/pyblosxom/issues
 
 
 Upgrading
@@ -99,138 +98,49 @@ included.
 Python
 ------
 
-Pyblosxom requires at least Python 2.4.  Pyblosxom does not work with
-Python 3 or higher---Python 3 is a significant rework of the language.
+Pyblosxom requires Python 3.11 or higher.  Python 3.11 to 3.14 are
+supported.  Pyblosxom does not work with Python 2; the last Python 2
+version is Pyblosxom 1.5.x, which lives on the ``Pyblosxom-1.5`` branch
+of the repository.
 
 
 Installation
 ============
 
-First step is to install Pyblosxom.  Like all Python programs, there
-are a few different ways to install Pyblosxom.  We'll cover two we
-think are particularly useful here.
+Nothing has been released from this version of Pyblosxom yet, and the
+``pyblosxom`` package on PyPI belongs to the original project and holds
+only the old Python 2 releases.  Don't install it from PyPI.  Install
+Pyblosxom from GitHub with `pip`_ instead.
 
 .. Note::
 
    .. only:: text
 
       If you're planning to install Pyblosxom to hack on it, then
-      check out the install instructions in docs/hacking.rst.
+      check out the install instructions in docs/dev_hacking.rst.
 
    .. only:: html
 
       If you're planning to install Pyblosxom to hack on it, then
       check out the install instructions in :ref:`hacking-chapter`.
 
-
-1. You can install Pyblosxom site-wide which allows all users on the
-   computer to use Pyblosxom.
-
-   In order to do this, you must have an administrative account on the
-   computer you're installing it on.
-
-   See :ref:`Installing site-wide` if this is what you want to do.
-
-2. You can install Pyblosxom in a virtual environment using
-   `virtualenv`_.
-
-   If you do this, then only you will be able to use Pyblosxom.
-
-   Use this method if any of the following are true:
-
-   1. you don't have administrative access to the computer you're going
-      to run Pyblosxom on
-
-   2. you plan to use static rendering to compile your blog into HTML
-      files and push those files to the web server
-
-   3. you're just trying out Pyblosxom and you want to install
-      Pyblosxom in a way that doesn't affect your computer and is
-      easily removed
-
-   See :ref:`Installing in a virtual environment` if this is what you
-   want to do.
-
-
-.. Note::
-
-   If your circumstances change, you can always reinstall Pyblosxom in
-   a different way.
-
-
-.. _Installing site-wide:
-
-Installing site-wide
---------------------
-
-This walks through installing Pyblosxom site-wide which means it will
-be available to all users on the computer you're installing it on.
-
-In order to do this, you must have an administrative account on the
-computer you're installing it on.
+The recommended way is to install Pyblosxom into a virtual environment
+using Python's built-in `venv`_ module.  If you do this, then only you
+will be able to use Pyblosxom, you don't need administrative access to
+the computer, and Pyblosxom is easily removed by deleting the virtual
+environment directory.
 
 This requires:
 
-* Python 2.4 or higher
-* the Python package management tool `setuptools`_ and either one of the
-  Python package installers `pip`_ (newer, better) or easy_install
-  (ships with setuptools)
-* administrative access to the machine you're installing on
+* Python 3.11 or higher, including the ``venv`` module (some GNU/Linux
+  distributions ship it as a separate package such as
+  ``python3-venv``)
+* `pip`_, which ``venv`` installs into the virtual environment
+* `git`_, which pip uses to fetch Pyblosxom from GitHub
 
-
-To install:
-
-1. If you have `pip`_ then do::
-
-      sudo pip install pyblosxom
-
-   Or if you have `easy_install`_ then do::
-
-      sudo easy_install pyblosxom
-
-
-If you have neither `pip`_ nor `easy_install`_, then you should probably
-install one or the other to make your life with Python easier.
-
-That's it!  You can move on to :ref:`Creating a blog` now.
-
-.. _easy_install: http://pypi.python.org/pypi/setuptools
-.. _setuptools: http://pypi.python.org/pypi/setuptools
-.. _pip: http://pypi.python.org/pypi/pip
-
-
-.. _Installing in a virtual environment:
-
-Installing in a virtual environment
------------------------------------
-
-This walks through installing Pyblosxom into a `virtualenv`_ virtual
-environment.
-
-If you install Pyblosxom this way, then only you will be able to use
-Pyblosxom.
-
-Use this method if any of the following are true:
-
-1. you don't have administrative access to the computer you're going
-   to run Pyblosxom on
-
-2. you plan to use static rendering to compile your blog into HTML
-   files and push those files to the web server
-
-3. you're just trying out Pyblosxom and you want to install
-   Pyblosxom in a way that doesn't affect your computer and is
-   easily removed
-
-This requires:
-
-* Python 2.4 or higher
-* a Python package installer: `pip`_ or `easy_install`_
-* `virtualenv`_, the virtual Python environment builder
-
-.. _pip: http://pypi.python.org/pypi/pip
-.. _easy_install: http://pypi.python.org/pypi/setuptools
-.. _virtualenv: http://pypi.python.org/pypi/virtualenv
+.. _pip: https://pip.pypa.io/
+.. _venv: https://docs.python.org/3/library/venv.html
+.. _git: https://git-scm.com/
 
 
 To install:
@@ -238,7 +148,7 @@ To install:
 1. Create a virtual environment for Pyblosxom in a directory of your
    choosing as denoted by ``<VIRTUAL-ENV-DIR>``::
 
-      virtualenv <VIRTUAL-ENV-DIR>
+      python3 -m venv <VIRTUAL-ENV-DIR>
 
    This command creates a new directory ``<VIRTUAL-ENV-DIR>`` that
    contains its own Python package installation directories and a
@@ -251,21 +161,16 @@ To install:
    to be in your blog directory and your blog directory doesn't have
    to be inside your virtual environment directory.
 
-   For example, I have a lot of virtual environments set up because I
-   fiddle with a lot of Python software.  I have all my virtual
-   environment directories under ``/home/willg/venvs``.  I have my
-   blog files in ``/home/willkg/blog``.
-
 2. Activate the virtual environment in your current shell session::
 
       source <VIRTUAL-ENV-DIR>/bin/activate
 
    This command changes your current shell's ``$PATH`` environment
    variable to point to the ``<VIRTUAL-ENV-DIR>/bin`` directory, so
-   that commands such as ``python``, ``pip`` and ``easy_install`` will
-   use the virtual environment instead of your default Python
-   environment.  It will also change your shell prompt to indicate
-   that the virtual environment is active.
+   that commands such as ``python`` and ``pip`` will use the virtual
+   environment instead of your default Python environment.  It will
+   also change your shell prompt to indicate that the virtual
+   environment is active.
 
    If you exit your current shell session and start a new one, the
    virtual environment will no longer be active.  You have to activate
@@ -276,17 +181,11 @@ To install:
    you want to use the ``python`` interpreter located in the ``bin``
    directory of your virtual environment---not the system one.
 
-3. Finally, install Pyblosxom into the activated virtual environment.
+3. Install Pyblosxom into the activated virtual environment::
 
-   If you have `pip`_ installed, then do::
+      pip install 'git+https://github.com/daemonfreaks/pyblosxom.git@master'
 
-      pip install pyblosxom
-
-   If you don't have `pip`_ installed, but have `easy_install`_, then
-   do::
-
-      easy_install pyblosxom
-
+   To upgrade later, run the same command with ``--upgrade``.
 
 That's it!  You can move on to :ref:`Creating a blog` now.
 
@@ -361,9 +260,7 @@ The Pyblosxom documentation covers some of these deployment options.
 
 
 If you want to deploy your blog in a way that's not covered in the
-documentation, ask on the pyblosxom-users mailing list or on the
-``#pyblosxom`` IRC channel on ``irc.freenode.net``.  You can find
-details on the `website <http://pyblosxom.github.com/>`_.
+documentation, open an issue in the `issue tracker`_.
 
 
 After installing
@@ -381,12 +278,4 @@ at plugins and flavours to make your blog your own.
    See the rest of :ref:`part-one` for more details.
 
 
-You should also sign up on the pyblosxom-users mailing list.
-
-Additionally, please hop on the ``#pyblosxom`` IRC channel on
-``irc.freenode.net`` and say hi.  It'll almost certainly help you get
-acquainted with Pyblosxom and it'll reduce the amount of time it takes
-to get your blog up and going.
-
-Details are on the `website <http://pyblosxom.github.com/>`_.
-
+If you run into problems, open an issue in the `issue tracker`_.

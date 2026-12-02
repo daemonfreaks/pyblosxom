@@ -12,8 +12,8 @@ Installing PyBlosxom to hack on it is a little different since you:
 
 1. want to be running PyBlosxom from a git clone
 
-2. want PyBlosxom installed such that you don't have to keep running
-   ``python setup.py install``
+2. want PyBlosxom installed such that you don't have to keep
+   reinstalling it after every change (an *editable* install)
 
 3. want Paste installed so you can test locally
 
@@ -27,14 +27,15 @@ Requirements
 
 This requires:
 
-* Python 2.4 or higher
+* Python 3.11 or higher (3.11 to 3.14 are supported)
 * `git`_
-* `virtualenv`_
+* the ``venv`` module that comes with Python
+* `pytest`_, if you want to run the tests
 * `PasteScript`_, the command-line frontend for the Python Paste web
   development utilities
 
 .. _git: http://git-scm.com/
-.. _virtualenv: http://pypi.python.org/pypi/virtualenv
+.. _pytest: https://docs.pytest.org/
 .. _PasteScript: http://pypi.python.org/pypi/PasteScript
 
 Installation
@@ -45,7 +46,7 @@ To install:
 1. Create a virtual environment for Pyblosxom into a directory of your
    choosing as denoted by ``<VIRTUAL-ENV-DIR>``::
 
-      virtualenv <VIRTUAL-ENV-DIR>
+      python3 -m venv <VIRTUAL-ENV-DIR>
 
    This is the virtual environment that Pyblosxom will run in.  If you
    decide to delete Pyblosxom at some point, you can just remove this
@@ -64,11 +65,20 @@ To install:
 
 3. Using git, clone the Pyblosxom repository::
 
-      git clone https://github.com/pyblosxom/pyblosxom.git
+      git clone https://github.com/daemonfreaks/pyblosxom.git
 
 4. Change directories into the ``pyblosxom`` directory and run::
 
-      python setup.py develop
+      pip install -e .
+
+5. To run the tests, install pytest and run it from the top directory
+   of the repository::
+
+      pip install pytest
+      pytest
+
+   The tests are in ``Pyblosxom/tests``.  See :doc:`dev_testing` for
+   more.
 
 
 Running Pyblosxom
@@ -102,13 +112,13 @@ to install paste in the following three steps::
 Updating Pyblosxom
 ==================
 
-Because you installed Pyblosxom with ``python setup.py develop``, when
-you make changes to the Pyblosxom code, they'll be available in the
-environment---you don't need to re-run ``python setup.py develop``.
+Because you installed Pyblosxom with ``pip install -e .``, when you
+make changes to the Pyblosxom code, they'll be available in the
+environment---you don't need to reinstall it.
 
 
 Where to go from here
 ======================
 
-Once set up, you can continue to the 
-`Creating your blog <http://pyblosxom.github.io/Documentation/1.5/install.html#creating-a-blog>`_. chapter
+Once set up, you can continue to :ref:`Creating a blog` in the
+installation chapter.
