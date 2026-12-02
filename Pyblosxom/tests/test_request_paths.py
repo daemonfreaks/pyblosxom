@@ -402,6 +402,39 @@ class TestTrackbackOutsideDatadir(RequestTestBase):
         self.eq_(self.written, [])
 
 
+class TestPagesOutsidePagesdir(RequestTestBase):
+    def setUp(self):
+        RequestTestBase.setUp(self)
+        self.pagesdir = os.path.join(self.base, "pages")
+        self.write(os.path.join(self.pagesdir, "about.txt"),
+                   "About", "Page text")
+
+    def render_page(self, path_info):
+        return self.render(path_info,
+                           load_plugins=["Pyblosxom.plugins.pages"],
+                           pagesdir=self.pagesdir)
+
+    def test_page_outside_pagesdir(self):
+        blog = os.path.basename(self.base)
+        for path_info in ("/pages/../outside/secret",
+                          "/pages//../outside/secret",
+                          "/pages//../../%s/outside/secret" % blog,
+                          "/pages/..\\outside\\secret",
+                          "/pages//../entries2/secret.html",
+                          "/pages//" + self.base + "/outside/secret",
+                          "/pages/.."):
+            status, body = self.render_page(path_info)
+            self.assertNotIn(SECRET, body, path_info)
+            self.eq_(status, "404 Not Found", path_info)
+
+    def test_pages_still_work(self):
+        for path_info in ("/pages/about", "/pages/about.html",
+                          "/pages/about/"):
+            status, body = self.render_page(path_info)
+            self.eq_(status, "200 OK", path_info)
+            self.assertIn("Page text", body, path_info)
+
+
 class TestFlavourFiles(RequestTestBase):
     def setUp(self):
         RequestTestBase.setUp(self)

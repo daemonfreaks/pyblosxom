@@ -285,10 +285,11 @@ def cb_filelist(args):
     if not page_name:
         return
 
-    if page_name[-1] == os.sep:
-        page_name = page_name[:-1]
-    if page_name.find("/") > 0:
-        page_name = page_name[page_name.rfind("/"):]
+    # a page is a file directly in the pagesdir: only the last part
+    # of the path names it, and it must not lead anywhere else
+    page_name = page_name.rstrip("/").rsplit("/", 1)[-1]
+    if not page_name or tools.safe_join(pagesdir, page_name) is None:
+        return
 
     # if the page has a flavour, we use that.  otherwise
     # we default to the default flavour.
