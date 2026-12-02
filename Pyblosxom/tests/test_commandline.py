@@ -25,17 +25,22 @@ class TestMain(UnitTestBase):
         its output and the sys.path it left behind."""
         tempdir = self.get_temp_dir()
         cwd = os.getcwd()
-        self.addCleanup(os.chdir, cwd)
         os.chdir(tempdir)
-
-        out = io.StringIO()
-        with mock.patch.object(sys, "argv", list(argv)), \
-                mock.patch.object(sys, "path", list(sys.path)), \
-                mock.patch.dict(os.environ, environ or {}), \
-                contextlib.redirect_stdout(out):
-            ret = commandline.main()
-            path = list(sys.path)
-        return ret, out.getvalue(), path, os.getcwd()
+        try:
+            out = io.StringIO()
+            with mock.patch.object(sys, "argv", list(argv)), \
+                    mock.patch.object(sys, "path", list(sys.path)), \
+                    mock.patch.dict(os.environ), \
+                    contextlib.redirect_stdout(out):
+                # only what the test asks for
+                os.environ.pop("SCRIPT_FILENAME", None)
+                os.environ.update(environ or {})
+                ret = commandline.main()
+                path = list(sys.path)
+            return ret, out.getvalue(), path, os.getcwd()
+        finally:
+            # leave the directory before it is removed
+            os.chdir(cwd)
 
     def test_version(self):
         ret, out, _, _ = self.run_main(["pyblosxom-cmd", "--version"])
