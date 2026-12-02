@@ -78,8 +78,12 @@ how tag metadata is formatted, and how tag lists triggered.
     datadir + os.pardir + ``tags.index``.
 
     This file needs to be readable by the process that runs your blog.
-    This file needs to be writable by the process that creates the
-    index.
+    It is replaced when the index is built, so the directory it is in
+    needs to be writable by the process that creates the index.
+
+    The index is a UTF-8 JSON file: an object that maps each tag to the
+    list of the entry files that have the tag.  It is not a pickle
+    file, so it can't run code when it is loaded.
 
 ``tags_trigger``
 
@@ -233,6 +237,14 @@ or updating an entry or you should rebuild the tags file as a cron job.
    If you're using static rendering, you need to build the tags
    index before you statically render your blog.
 
+.. Note::
+
+   Pyblosxom 1.5 stored the tags index as a pickle file.  That file
+   can't be read by this version: if the index file is not a valid
+   tags index, the plugin logs a warning and works as if there were no
+   tags, until you run ``pyblosxom-cmd buildtags`` again.  So run it
+   once after upgrading from 1.5.
+
 
 Converting from categories to tags
 ==================================
@@ -272,10 +284,9 @@ __registrytags__ = "1.5, core"
 
 
 import html
+import json
 import os
-import pickle as pickle
 import re
-import shutil
 
 from Pyblosxom.memcache import memcache_decorator
 
@@ -326,20 +337,72 @@ def tag_vars(baseurl, trigger, flavour, tag):
 
 
 def savefile(path, tagdata):
-    """Saves tagdata to file at path."""
-    fp = open(path + ".new", "w")
-    pickle.dump(tagdata, fp)
-    fp.close()
+    """Saves tagdata to file at path as JSON.
 
-    shutil.move(path + ".new", path)
+    The data is written to a new file next to ``path`` which then
+    replaces ``path``, so ``path`` is either the old index or the new
+    one, never a partly written file.
+    """
+    tmppath = "%s.%d.new" % (path, os.getpid())
+    try:
+        with open(tmppath, "x", encoding="utf-8") as fp:
+            json.dump(tagdata, fp, ensure_ascii=False, indent=1,
+                      sort_keys=True)
+            fp.write("\n")
+        os.replace(tmppath, path)
+    except BaseException:
+        try:
+            os.remove(tmppath)
+        except OSError:
+            pass
+        raise
+
+
+def _warn(msg, *args):
+    """Logs a warning.  Logging must not break a page, so a problem
+    with the logging itself is ignored.
+    """
+    try:
+        from Pyblosxom import tools
+        tools.get_logger().warning(msg, *args)
+    except Exception:
+        pass
+
+
+def _valid_tagdata(tagdata):
+    """Returns True if tagdata is a dict of tag names to lists of
+    file names.
+    """
+    if not isinstance(tagdata, dict):
+        return False
+    for tag, filenames in tagdata.items():
+        if not isinstance(tag, str) or not isinstance(filenames, list):
+            return False
+        if not all(isinstance(f, str) for f in filenames):
+            return False
+    return True
 
 
 @memcache_decorator('tags')
 def loadfile(path):
-    """Loads tagdata from file at path."""
-    fp = open(path, "r")
-    tagdata = pickle.load(fp)
-    fp.close()
+    """Loads tagdata from the JSON file at path.
+
+    Raises ``OSError`` if the file can't be read.  If the file is not
+    a valid tags index (a damaged file, or the pickle file that
+    Pyblosxom 1.5 wrote, which is never unpickled), a warning is
+    logged and an empty index is returned.
+    """
+    with open(path, "r", encoding="utf-8") as fp:
+        try:
+            tagdata = json.load(fp)
+        except (ValueError, RecursionError):
+            tagdata = None
+
+    if not _valid_tagdata(tagdata):
+        _warn("The tags index %s is not a valid tags index (was it made "
+              "by an older version?)  Ignoring it.  Run "
+              "\"pyblosxom-cmd buildtags\" to rebuild it.", path)
+        return {}
     return tagdata
 
 
@@ -385,6 +448,8 @@ def buildtags(command, argv):
             continue
         tagsline = [t.strip() for t in tagsline.split(sep)]
         for t in tagsline:
+            if not t:
+                continue
             tags_to_files.setdefault(t, []).append(mem["filename"])
 
     savefile(tagsfile, tags_to_files)
@@ -439,15 +504,14 @@ def category_to_tags(command, argv):
 
         atime, mtime = os.stat(mem)[7:9]
 
-        fp = open(mem, "r")
-        data = fp.readlines()
-        fp.close()
-
+        data = tools.read_entry_lines(mem, req)
         data.insert(1, tags)
 
-        fp = open(mem, "w")
-        fp.write("".join(data))
-        fp.close()
+        # encode first: if that fails, the entry is left as it was
+        encoding = config.py.get("blog_encoding", "utf-8")
+        content = "".join(data).encode(encoding)
+        with open(mem, "wb") as fp:
+            fp.write(content)
 
         os.utime(mem, (atime, mtime))
 
@@ -494,7 +558,13 @@ def cb_filelist(args):
 
     datadir = config["datadir"]
     tagsfile = get_tagsfile(config)
-    tagsdata = loadfile(tagsfile)
+    # cb_start has loaded the index for this request
+    tagsdata = data.get("tagsdata")
+    if tagsdata is None:
+        try:
+            tagsdata = loadfile(tagsfile)
+        except IOError:
+            tagsdata = {}
 
     tag = pyhttp["PATH_INFO"][len(trigger) + 1:]
     filelist = tagsdata.get(tag, [])
@@ -505,13 +575,15 @@ def cb_filelist(args):
             data["flavour"] = ext[1:]
 
     from Pyblosxom.entries import fileentry
+    # the index can be out of date or hand-edited: only take files
+    # that are still there and are inside the datadir
+    filelist = [e for e in filelist
+                if tools.is_within(datadir, e) and os.path.isfile(e)]
     entrylist = [fileentry.FileEntry(req, e, datadir) for e in filelist]
 
     # sort the list by mtime
-    entrylist = [(e._mtime, e) for e in entrylist]
-    entrylist.sort()
-    entrylist.reverse()
-    entrylist = [e[1] for e in entrylist]
+    # (entries are not comparable, so sort on the mtime only)
+    entrylist.sort(key=lambda e: e._mtime, reverse=True)
 
     data["truncate"] = config.get("truncate_tags", True)
 
@@ -532,7 +604,8 @@ def cb_story(args):
 
     sep = config.get("tags_separator", ",")
     tags = [t.strip() for t in entry.get("tags", "").split(sep)]
-    feed_tags = [t.strip() for t in entry.get("tags", "").split(sep)]
+    tags = [t for t in tags if t]
+    feed_tags = list(tags)
     tags.sort()
     entry["tags_raw"] = tags
 
