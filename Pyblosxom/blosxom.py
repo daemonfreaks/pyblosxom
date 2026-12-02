@@ -318,7 +318,14 @@ def blosxom_process_path_info(args):
     while path_info and path_info.startswith("/"):
         path_info = path_info[1:]
 
-    absolute_path = os.path.join(config["datadir"], path_info)
+    absolute_path = tools.safe_join(config["datadir"], path_info)
+    if absolute_path is None:
+        # the path would lead outside of the datadir: there is
+        # nothing to show for it, so it ends up as a 404.
+        data["bl_type"] = ""
+        data["pi_bl"] = ""
+        _finish_path_info(data, config, [])
+        return
 
     path_info = path_info.split("/")
 
@@ -416,6 +423,13 @@ def blosxom_process_path_info(args):
                     data["bl_type"] = "dir"
                     data["root_datadir"] = absolute_path
 
+    _finish_path_info(data, config, path_info)
+
+
+def _finish_path_info(data, config, path_info):
+    """Fills in the parts of the data dict that
+    ``blosxom_process_path_info`` derives from what it found.
+    """
     # construct our final URL
     url = config['base_url']
     if data['pi_bl'].startswith("/") and url.endswith("/"):

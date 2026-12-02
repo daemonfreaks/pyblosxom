@@ -151,9 +151,14 @@ def cb_handle(args):
             try:
                 import os
                 pi = path_info.replace(urltrigger, '')
-                path = os.path.join(datadir, pi[1:])
+                path = tools.safe_join(datadir, pi.lstrip('/'))
+                if path is None:
+                    # the path would lead outside of the datadir
+                    raise OSError(path_info)
                 data = request.get_data()
                 ext = tools.what_ext(list(data['extensions'].keys()), path)
+                if not ext:
+                    raise OSError(path_info)
                 entry = FileEntry(request, '%s.%s' % (path, ext), datadir)
                 data = {}
                 data['entry_list'] = [entry]
