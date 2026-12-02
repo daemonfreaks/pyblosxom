@@ -5,15 +5,15 @@
 ==============
 
 This covers the basics you need to know for contributing to
-PyBlosxom.  The short version is in `CONTRIBUTING.md
-<https://github.com/daemonfreaks/pyblosxom/blob/master/CONTRIBUTING.md>`_
+PyBlosxom.  The short version is in `CONTRIBUTING.rst
+<https://github.com/daemonfreaks/pyblosxom/blob/master/CONTRIBUTING.rst>`_
 in the repository root.
 
 .. Note::
 
    If you think you found a security vulnerability, do not report it in
-   the public issue tracker.  See `SECURITY.md
-   <https://github.com/daemonfreaks/pyblosxom/blob/master/SECURITY.md>`_
+   the public issue tracker.  See `SECURITY.rst
+   <https://github.com/daemonfreaks/pyblosxom/blob/master/SECURITY.rst>`_
    for how to report it privately.
 
 

@@ -179,8 +179,8 @@ Security
 ========
 
 Please do not report security vulnerabilities in the public issue
-tracker.  See `SECURITY.md
-<https://github.com/daemonfreaks/pyblosxom/blob/master/SECURITY.md>`_
+tracker.  See `SECURITY.rst
+<https://github.com/daemonfreaks/pyblosxom/blob/master/SECURITY.rst>`_
 for how to report them privately.
 
 
