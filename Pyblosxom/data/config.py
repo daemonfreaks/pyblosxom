@@ -119,6 +119,12 @@ py["default_flavour"] = "html"
 # are not logged! log_filter is mainly interesting to debug a specific plugin.
 #py["log_filter"] = ["root", "plugin1", "plugin2"]
 
+# When a request fails with an error, visitors get a plain error page
+# and the traceback goes to the web server's error log.  Set this to
+# True to show the traceback in the page as well while you set up your
+# blog.  Anyone can see it, so never leave this on.
+#py["show_crash_details"] = True
+
 
 
 # Plugin configuration

@@ -458,15 +458,23 @@ class PyblosxomWSGIApp:
             p.run()
 
             response = p.get_response()
+            response.seek(0)
+            body = response.read().encode(
+                self.config.get("blog_encoding", "utf-8"))
 
         except Exception:
-            ch = crashhandling.CrashHandler(True, env)
+            # the client gets a plain error page; the details go to
+            # wsgi.errors.  this must work with a broken config, too.
+            ch = crashhandling.CrashHandler(
+                True, env,
+                show_details=crashhandling.details_wanted(self.config))
             response = ch.handle_by_response(*sys.exc_info())
+            response.seek(0)
+            body = response.read().encode("utf-8")
 
         start_response(response.status, list(response.headers.items()))
-        response.seek(0)
 
-        return response.read().encode(self.config.get("blog_encoding", "utf-8"))
+        return body
 
     def __call__(self, env, start_response):
         return [self.run_pyblosxom(env, start_response)]

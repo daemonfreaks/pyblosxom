@@ -10,10 +10,13 @@
 """Tests that take a blog on disk through a whole request."""
 
 import io
+import ntpath
 import os
+from unittest import mock
 
 from Pyblosxom import plugin_utils, tools
 from Pyblosxom.pyblosxom import Pyblosxom
+from Pyblosxom.renderers import blosxom as blosxom_renderer
 from Pyblosxom.tests import UnitTestBase
 
 
@@ -30,8 +33,9 @@ class TestRendering(UnitTestBase):
                             getattr(plugin_utils, name))
 
     def write_entry(self, filename, title="First post", body="Hello there"):
-        os.makedirs(self.datadir, exist_ok=True)
-        with open(os.path.join(self.datadir, filename), "w") as f:
+        path = os.path.join(self.datadir, filename)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
             f.write("%s\n<p>%s</p>\n" % (title, body))
 
     def render(self, path_info="/", query_string="", **config):
@@ -112,3 +116,181 @@ class TestRendering(UnitTestBase):
         self.eq_(status, "200 OK")
         self.assertIn("Blx entry", body)
         self.assertNotIn("Text entry", body)
+
+    # flavour lookup
+
+    def write_file(self, path, text, mode="w"):
+        path = os.path.join(self.get_temp_dir(), path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, mode) as f:
+            f.write(text)
+
+    def write_flavour(self, directory, taste, loose=False,
+                      templates=("content_type", "head", "story", "foot"),
+                      marker=""):
+        for name in templates:
+            if name == "content_type":
+                text = "text/plain"
+            else:
+                text = "%s-%s%s $(title)\n" % (taste, name, marker)
+            if loose:
+                path = os.path.join(directory, "%s.%s" % (name, taste))
+            else:
+                path = os.path.join(directory, taste + ".flav", name)
+            self.write_file(path, text)
+
+    def test_entry_extension_is_not_a_flavour_in_the_datadir(self):
+        # without a flavourdir, flavours are looked up in the datadir;
+        # the entries must not be taken for templates
+        self.write_entry("first.txt")
+        self.write_entry("story.txt", title="Story entry")
+        self.write_entry("content_type.txt", title="text/plain")
+        status, body = self.render(query_string="flav=txt")
+        self.eq_(status, "404 Not Found")
+        self.assertIn("Flavour error", body)
+
+    def test_entry_extension_flavour_in_a_flav_directory(self):
+        self.write_entry("first.txt")
+        self.write_flavour("entries", "txt")
+        status, body = self.render(query_string="flav=txt")
+        self.eq_(status, "200 OK")
+        self.assertIn("txt-story First post", body)
+
+    def test_loose_templates_in_the_datadir(self):
+        self.write_entry("first.txt")
+        self.write_flavour("entries", "foo", loose=True)
+        status, body = self.render(query_string="flav=foo")
+        self.eq_(status, "200 OK")
+        self.assertIn("foo-head", body)
+        self.assertIn("foo-story First post", body)
+
+    def test_loose_templates_in_a_category_of_the_datadir(self):
+        self.write_entry(os.path.join("cat", "first.txt"))
+        self.write_flavour("entries", "foo", loose=True)
+        self.write_flavour(os.path.join("entries", "cat"), "foo",
+                           loose=True, templates=("story",), marker="-cat")
+        status, body = self.render("/cat", query_string="flav=foo")
+        self.eq_(status, "200 OK")
+        self.assertIn("foo-head", body)
+        self.assertIn("foo-story-cat First post", body)
+
+        # the override is only used in the category
+        self.write_entry("second.txt", title="Second post")
+        status, body = self.render("/second.foo")
+        self.eq_(status, "200 OK")
+        self.assertIn("foo-story Second post", body)
+
+    def test_flav_directories_in_the_datadir(self):
+        self.write_entry(os.path.join("cat", "first.txt"))
+        self.write_flavour("entries", "foo")
+        self.write_flavour(os.path.join("entries", "cat"), "foo",
+                           templates=("story",), marker="-cat")
+        status, body = self.render("/cat", query_string="flav=foo")
+        self.eq_(status, "200 OK")
+        self.assertIn("foo-head", body)
+        self.assertIn("foo-story-cat First post", body)
+
+    def test_flavourdir_with_category_override(self):
+        flavourdir = os.path.join(self.get_temp_dir(), "flavours")
+        self.write_entry(os.path.join("cat", "first.txt"))
+        self.write_flavour("flavours", "foo")
+        self.write_flavour(os.path.join("flavours", "cat"), "foo",
+                           templates=("story",), marker="-cat")
+        status, body = self.render("/cat", query_string="flav=foo",
+                                   flavourdir=flavourdir)
+        self.eq_(status, "200 OK")
+        self.assertIn("foo-head", body)
+        self.assertIn("foo-story-cat First post", body)
+
+        # an override of a single template of an included flavour
+        self.write_flavour(os.path.join("flavours", "cat"), "html",
+                           templates=("story",), marker="-cat")
+        status, body = self.render("/cat", flavourdir=flavourdir)
+        self.eq_(status, "200 OK")
+        self.assertIn("html-story-cat First post", body)
+        self.assertIn("<html", body)
+
+    def test_flavourdir_is_not_left(self):
+        # going up from the flavourdir must not reach the entries or
+        # the templates next to the flavourdir
+        flavourdir = os.path.join(self.get_temp_dir(), "flavours")
+        os.makedirs(flavourdir)
+        self.write_entry("first.txt")
+        self.write_flavour("", "bar", loose=True)
+        for path_info in ("/../entries", "/..", "/../"):
+            for flav in ("txt", "bar"):
+                status, body = self.render(path_info,
+                                           query_string="flav=" + flav,
+                                           flavourdir=flavourdir)
+                self.eq_(status, "404 Not Found", (path_info, flav))
+                self.assertIn("Flavour error", body)
+
+    def test_incomplete_flavour_is_a_flavour_error(self):
+        self.write_entry("first.txt")
+        self.write_flavour("entries", "foo", loose=True,
+                           templates=("head", "story", "foot"))
+        self.write_flavour("entries", "bar",
+                           templates=("content_type", "head"))
+        for flav in ("foo", "bar"):
+            status, body = self.render(query_string="flav=" + flav)
+            self.eq_(status, "404 Not Found", flav)
+            self.assertIn("Flavour error", body)
+
+    def test_flavour_names_that_are_paths(self):
+        self.write_entry("first.txt")
+        self.write_flavour("entries", "foo")
+        for flav in (".", "..", "..%2Fentries%2Ffoo", "foo%2F",
+                     "%2Ffoo", ".foo", "foo%00"):
+            status, body = self.render(query_string="flav=" + flav)
+            self.eq_(status, "404 Not Found", flav)
+
+    def test_flavour_names_with_a_windows_drive(self):
+        self.assertTrue(blosxom_renderer.is_valid_taste("foo"))
+        # with the path rules of Windows, "D:foo" is on another drive
+        with mock.patch("os.path.splitdrive", ntpath.splitdrive):
+            self.assertFalse(blosxom_renderer.is_valid_taste("D:foo"))
+            self.assertTrue(blosxom_renderer.is_valid_taste("foo"))
+
+    def test_flavour_error_escapes_the_flavour_name(self):
+        self.write_entry("first.txt")
+        status, body = self.render(
+            query_string="flav=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E")
+        self.eq_(status, "404 Not Found")
+        self.assertNotIn("<img", body)
+        self.assertIn("&lt;img", body)
+
+    def test_unreadable_template_is_left_out(self):
+        self.write_entry("first.txt")
+        self.write_flavour("entries", "foo",
+                           templates=("content_type", "story"))
+        # not text, and a directory
+        self.write_file(os.path.join("entries", "foo.flav", "head"),
+                        b"\xff\xfe\xfa not text", mode="wb")
+        os.makedirs(os.path.join(self.datadir, "foo.flav", "foot"))
+        status, body = self.render(query_string="flav=foo")
+        self.eq_(status, "200 OK")
+        self.assertIn("foo-story First post", body)
+        self.assertNotIn("foo.flav", body)
+
+    def test_incomplete_error_flavour_falls_back_to_included(self):
+        self.write_entry("first.txt")
+        # the content_type template of the blog's error flavour
+        # overrides the included one and cannot be read
+        self.write_flavour("entries", "error", templates=("story",))
+        self.write_file(os.path.join("entries", "error.flav",
+                                     "content_type"),
+                        b"\xff\xfe\xfa not text", mode="wb")
+        environ = {"REQUEST_METHOD": "GET", "PATH_INFO": "/",
+                   "QUERY_STRING": "flav=nosuch",
+                   "HTTP_HOST": "example.com",
+                   "wsgi.url_scheme": "http", "wsgi.input": io.BytesIO()}
+        p = Pyblosxom({"datadir": self.datadir,
+                       "base_url": "http://example.com/blog"}, environ)
+        p.run()
+        response = p.get_response()
+        self.eq_(response.status, "404 Not Found")
+        self.eq_(response.headers.get("Content-type"), "text/html")
+        response.seek(0)
+        body = response.read()
+        self.assertIn("Flavour error", body)
+        self.assertNotIn("error.flav", body)

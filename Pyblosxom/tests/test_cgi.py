@@ -104,6 +104,7 @@ class TestCGI(UnitTestBase):
                               timeout=60)
         self.assertEqual(proc.returncode, 0,
                          proc.stderr.decode("utf-8", "replace"))
+        self.stderr = proc.stderr
         return proc.stdout
 
     def parse_response(self, output):
@@ -154,6 +155,51 @@ class TestCGI(UnitTestBase):
         self.assertEqual(status, "200 OK")
         self.assertEqual(headers["content-type"], "text/xml")
         self.assertIn(b"<rss", body)
+
+    SECRETS = {"HTTP_COOKIE": "session=cookie-secret-4711",
+               "HTTP_AUTHORIZATION": "Basic YXV0aC1zZWNyZXQtNDcxMQ==",
+               "SERVER_SECRET": "server-secret-4711"}
+
+    def assert_no_secrets(self, data):
+        for name, value in self.SECRETS.items():
+            self.assertNotIn(name.encode("ascii"), data)
+            self.assertNotIn(value.encode("ascii"), data)
+
+    def test_entries_are_not_a_flavour(self):
+        # the flavourdir and the datadir are next to each other
+        for path_info in ("/", "/../entries"):
+            status, headers, body = self.parse_response(
+                self.run_cgi(path_info=path_info, query_string="flav=txt",
+                             extra_env=self.SECRETS))
+            self.assertEqual(status, "404 Not Found", path_info)
+            self.assertIn(b"Flavour error", body)
+            self.assert_no_secrets(body)
+            self.assertNotIn(b"Traceback", self.stderr)
+
+    def test_crash_page_reveals_nothing(self):
+        plugins = os.path.join(self.blogdir, "plugins")
+        with open(os.path.join(plugins, "crashy.py"), "w",
+                  encoding="utf-8") as f:
+            f.write("def cb_start(args):\n"
+                    "    raise RuntimeError('crashy plugin')\n")
+        with open(os.path.join(self.blogdir, "config.py"), "a",
+                  encoding="utf-8") as f:
+            f.write("\npy['load_plugins'] = ['crashy']\n")
+
+        status, headers, body = self.parse_response(
+            self.run_cgi(query_string="q=1", extra_env=self.SECRETS))
+        self.assertEqual(status, "500 Internal Server Error")
+        self.assert_no_secrets(body)
+        for text in (b"Traceback", b"crashy", self.blogdir.encode(),
+                     b"Python"):
+            self.assertNotIn(text, body)
+
+        # the details are in the web server's error log, without the
+        # request headers and the environment
+        self.assertIn(b"Traceback", self.stderr)
+        self.assertIn(b"RuntimeError: crashy plugin", self.stderr)
+        self.assertIn(b"QUERY_STRING='q=1'", self.stderr)
+        self.assert_no_secrets(self.stderr)
 
     def test_non_ascii_entry_is_utf8(self):
         self.write_entry("japanese.txt",

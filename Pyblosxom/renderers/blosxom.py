@@ -12,6 +12,7 @@ This is the default blosxom renderer.  It tries to match the behavior
 of the blosxom renderer.
 """
 
+import html
 import os
 import sys
 
@@ -27,6 +28,66 @@ class NoSuchFlavourException(Exception):
     pass
 
 
+# The templates a flavour needs to be usable: the renderer cannot send a
+# response without a content type, and the story template renders the
+# entries and the error message of the "flavour error" page.
+REQUIRED_TEMPLATES = ("content_type", "story")
+
+
+def is_valid_taste(taste):
+    """
+    Returns True if ``taste`` can be the name of a flavour: a non-empty
+    string that does not start with a dot and has no path separators
+    or NUL characters, so it can only name a file or directory in the
+    directory it is looked up in.
+
+    :param taste: the requested flavour name
+    """
+    if not isinstance(taste, str) or not taste or taste.startswith("."):
+        return False
+    for char in ("/", "\\", "\0", os.sep, os.altsep):
+        if char and char in taste:
+            return False
+    # on Windows a name like "D:name" is a file on another drive
+    if os.path.splitdrive(taste)[0]:
+        return False
+    return True
+
+
+def _is_within(path, directory):
+    """
+    Returns True if ``path`` is ``directory`` or inside it, either as
+    written or after resolving symbolic links (a category may be a
+    symbolic link to a directory elsewhere).
+    """
+    for resolve in (os.path.abspath, os.path.realpath):
+        p, d = resolve(path), resolve(directory)
+        try:
+            if os.path.commonpath([p, d]) == d:
+                return True
+        except ValueError:
+            # different drives on Windows
+            pass
+    return False
+
+
+def _templates_in_flav_dir(path, taste):
+    """
+    Returns a dict of template name to file path for the template files
+    in the ``taste.flav`` directory ``path``: files with no extension
+    or with ``.taste`` as the extension.
+    """
+    template_d = {}
+    for mem in os.listdir(path):
+        name, ext = os.path.splitext(mem)
+        if ext not in ["." + taste, ""] or name.startswith("."):
+            continue
+        filename = os.path.join(path, mem)
+        if os.path.isfile(filename):
+            template_d[name] = filename
+    return template_d
+
+
 def get_included_flavour(taste):
     """
     Pyblosxom comes with flavours in taste.flav directories in the flavours
@@ -38,25 +99,41 @@ def get_included_flavour(taste):
 
     :returns: A dict of template type to template file or None
     """
-    path = __file__[:__file__.rfind(os.sep)]
-    path = path[:path.rfind(os.sep)+1] + "flavours" + os.sep
+    if not is_valid_taste(taste):
+        return None
 
-    path = path + taste + ".flav"
+    path = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "flavours", taste + ".flav")
 
     if os.path.isdir(path):
-        template_files = os.listdir(path)
-        template_d = {}
-        for mem in template_files:
-            name, ext = os.path.splitext(mem)
-            if ext not in ["." + taste, ""] or name.startswith("."):
-                continue
-            template_d[name] = os.path.join(path, mem)
-        return template_d
+        return _templates_in_flav_dir(path, taste)
 
     return None
 
 
-def get_flavour_from_dir(path, taste):
+def read_templates(template_d, taste):
+    """
+    Reads the template files of a flavour.  Files that cannot be read,
+    or are not text in the expected encoding, are left out and logged.
+
+    :param template_d: dict of template name to template file path
+
+    :param taste: the name of the flavour, for the log
+
+    :returns: dict of template name to template text
+    """
+    templates = {}
+    for name, filename in template_d.items():
+        try:
+            with open(filename) as f:
+                templates[name] = f.read()
+        except (OSError, ValueError):
+            tools.get_logger().warning(
+                "flavour %r: cannot read template %r", taste, name)
+    return templates
+
+
+def get_flavour_from_dir(path, taste, allow_loose_files=True):
     """
     Tries to get the template files for the flavour of a certain
     taste (html, rss, atom10, ...) in a directory.  The files could
@@ -67,28 +144,35 @@ def get_flavour_from_dir(path, taste):
 
     :param taste: the flavour files to look for (e.g. html, rss, atom10, ...)
 
+    :param allow_loose_files: whether (True) or not (False) template
+                 files named ``template.taste`` directly in ``path``
+                 are picked up when there is no ``taste.flav``
+                 directory.  The renderer turns this off when ``taste``
+                 is the extension of entry files and ``path`` is in the
+                 datadir, because those files are entries.
+
     :returns: the map of template name to template file path
     """
-    template_d = {}
+    if not is_valid_taste(taste):
+        return None
 
     # if we have a taste.flav directory, we check there
-    if os.path.isdir(path + os.sep + taste + ".flav"):
-        newpath = path + os.sep + taste + ".flav"
-        template_files = os.listdir(newpath)
-        for mem in template_files:
-            name, ext = os.path.splitext(mem)
-            if ext not in ["." + taste, ""]:
-                continue
-            template_d[name] = os.path.join(path + os.sep + taste + ".flav",
-                                            mem)
-        return template_d
+    flavpath = os.path.join(path, taste + ".flav")
+    if os.path.isdir(flavpath):
+        return _templates_in_flav_dir(flavpath, taste)
+
+    if not allow_loose_files:
+        return None
 
     # now we check the directory itself for flavour templates
-    template_files = os.listdir(path)
-    for mem in template_files:
+    template_d = {}
+    for mem in os.listdir(path):
         if not mem.endswith("." + taste):
             continue
-        template_d[os.path.splitext(mem)[0]] = path + os.sep + mem
+        name = mem[:-len(taste) - 1]
+        filename = os.path.join(path, mem)
+        if name and not name.startswith(".") and os.path.isfile(filename):
+            template_d[name] = filename
 
     if template_d:
         return template_d
@@ -143,13 +227,22 @@ class BlosxomRenderer(RendererBase):
            with html files in ``dev/pyblosxom/`` or
            ``dev/pyblosxom/html.flav/``
 
-        If it doesn't find any flavour files at all, then it returns
-        None which indicates the flavour doesn't exist in this blog.
+        Template files named ``template.taste`` directly in a
+        directory of the datadir are not picked up when ``taste`` is
+        the extension of entry files: those files are entries.
+
+        If it doesn't find the flavour files, or the flavour lacks one
+        of the ``REQUIRED_TEMPLATES``, then it raises
+        ``NoSuchFlavourException``, which indicates the flavour doesn't
+        exist in this blog.
 
         :param taste: the taste to retrieve flavour files for.
 
         :returns: mapping of template name to template file data
         """
+        if not is_valid_taste(taste):
+            raise NoSuchFlavourException("Flavour does not exist.")
+
         data = self._request.get_data()
         config = self._request.get_configuration()
         datadir = config["datadir"]
@@ -157,6 +250,15 @@ class BlosxomRenderer(RendererBase):
         # if they have flavourdir set, then we look there.  otherwise
         # we look in the datadir.
         flavourdir = config.get("flavourdir", datadir)
+
+        # entry files must not be taken for templates of a flavour
+        # named like their extension.
+        entry_exts = set(data.get("extensions") or ())
+        entry_exts.add(tools.get_entry_extension(config))
+        taste_is_entry_ext = taste in entry_exts
+
+        def loose_files_allowed(path):
+            return not (taste_is_entry_ext and _is_within(path, datadir))
 
         # first we grab the flavour files for the included flavour (if
         # we have one).
@@ -167,7 +269,8 @@ class BlosxomRenderer(RendererBase):
         pathinfo = list(data["path_info"])
 
         # check the root of flavourdir for templates
-        new_files = get_flavour_from_dir(flavourdir, taste)
+        new_files = get_flavour_from_dir(flavourdir, taste,
+                                         loose_files_allowed(flavourdir))
         if new_files:
             template_d.update(new_files)
 
@@ -175,29 +278,33 @@ class BlosxomRenderer(RendererBase):
         # the way up to the root_datadir.  this way template files
         # can override template files in parent directories.
         while len(pathinfo) > 0:
-            flavourdir = os.path.join(flavourdir, pathinfo.pop(0))
+            part = pathinfo.pop(0)
+            # only go down into category directories, never up: the
+            # same rules as for a flavour name rule out "", "." and
+            # ".." and path separators
+            if not is_valid_taste(part):
+                break
+
+            flavourdir = os.path.join(flavourdir, part)
             if os.path.isfile(flavourdir):
                 break
 
             if not os.path.isdir(flavourdir):
                 break
 
-            new_files = get_flavour_from_dir(flavourdir, taste)
+            new_files = get_flavour_from_dir(flavourdir, taste,
+                                             loose_files_allowed(flavourdir))
             if new_files:
                 template_d.update(new_files)
 
-        # if we still haven't found our flavour files, we raise an exception
-        if not template_d:
+        templates = read_templates(template_d, taste)
+
+        # if we still haven't found our flavour files, or they are not
+        # enough to render a page, we raise an exception
+        if any(name not in templates for name in REQUIRED_TEMPLATES):
             raise NoSuchFlavourException("Flavour '%s' does not exist." % taste)
 
-        for k in list(template_d.keys()):
-            try:
-                flav_template = open(template_d[k]).read()
-                template_d[k] = flav_template
-            except (OSError, IOError):
-                pass
-
-        return template_d
+        return templates
 
     def render_content(self, content):
         """
@@ -305,11 +412,14 @@ class BlosxomRenderer(RendererBase):
             self.flavour = self.get_flavour(data.get("flavour", "html"))
 
         except NoSuchFlavourException as nsfe:
-            error_msg = str(nsfe)
+            # the message holds the requested flavour name, which comes
+            # from the request
+            error_msg = html.escape(str(nsfe))
             try:
                 self.flavour = self.get_flavour("error")
             except NoSuchFlavourException:
-                self.flavour = get_included_flavour("error")
+                self.flavour = read_templates(
+                    get_included_flavour("error") or {}, "error")
                 error_msg += "  And your error flavour doesn't exist, either."
 
             resp = self._request.getResponse()
@@ -317,7 +427,8 @@ class BlosxomRenderer(RendererBase):
             self._content = {"title": "HTTP 404: Flavour error",
                              "body": error_msg}
 
-        data['content-type'] = self.flavour['content_type'].strip()
+        data['content-type'] = self.flavour.get("content_type",
+                                                "text/html").strip()
         if header:
             if self._needs_content_type and data['content-type'] != "":
                 self.add_header('Content-type', '%(content-type)s' % data)
