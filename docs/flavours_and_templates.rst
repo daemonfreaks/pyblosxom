@@ -406,6 +406,11 @@ like ``$(pi_bl)``.  Filters get the value as it is, so
 ``$(escape(pi_bl))`` is escaped once and ``$(urlencode(pi_bl))``
 encodes the path itself.
 
+This makes them safe in the text of a page and inside quoted attribute
+values.  It is not enough anywhere else: don't put them into attribute
+values without quotes, into scripts or into style sheets.  Filters
+that plugins add have to escape what they return themselves.
+
 .. Note::
 
    Pyblosxom versions 1.3 and 1.4 escaped and urlencoded variables
