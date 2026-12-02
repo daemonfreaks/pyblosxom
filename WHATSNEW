@@ -156,12 +156,13 @@ Pertinent to plugin and flavour authors:
    ``form["name"].value``, ``"name" in form``, ``keys()``,
    ``getvalue()``, ``getfirst()``, ``getlist()``, ``form.list`` and
    uploaded files (``filename``, ``type``, ``value`` as bytes,
-   ``file``).  Differences: a repeated name gives a list, so use
-   ``getfirst()`` where you expect one value; field names keep their
-   order; a POST body that is not form data gives the fields of the
-   query string; without ``QUERY_STRING`` there are no fields; more
-   than 1000 fields raise ``ValueError``; rarely used parts of the
-   ``cgi.FieldStorage`` interface are not provided.
+   ``file``).  As before, a repeated name gives a list from
+   ``form[name]``, so use ``getfirst()`` where you expect one value.
+   Differences: field names keep their order; a POST body that is not
+   form data gives the fields of the query string; without
+   ``QUERY_STRING`` there are no fields; more than 1000 fields raise
+   ``ValueError``; rarely used parts of the ``cgi.FieldStorage``
+   interface are not provided.
 
 3. New helpers in ``Pyblosxom.tools``: ``safe_join()`` and
    ``is_within()`` to keep paths built from the request inside a
@@ -178,8 +179,8 @@ Pertinent to plugin and flavour authors:
 5. The flavour lookup leaves out template files that are not regular
    files or cannot be read as text, and logs them.
 
-6. comments plugin: ``write_comment()`` only writes fields with valid XML names and only inside
-   ``comment_dir``.
+6. comments plugin: ``write_comment()`` only writes fields with valid
+   XML names and only inside ``comment_dir``.
 
 Pertinent to developers:
 ------------------------
