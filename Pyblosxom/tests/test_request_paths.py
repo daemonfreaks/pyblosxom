@@ -284,6 +284,14 @@ class TestBaseUrlFromEnvironment(RequestTestBase):
         self.eq_(self.base_url(SERVER_NAME="example.com", SERVER_PORT="8080"),
                  "http://example.com:8080/blog")
 
+    def test_ipv6_server_name(self):
+        self.eq_(self.base_url(SERVER_NAME="::1", SERVER_PORT="8080"),
+                 "http://[::1]:8080/blog")
+        self.eq_(self.base_url(SERVER_NAME="::1", SERVER_PORT="80"),
+                 "http://[::1]/blog")
+        self.eq_(self.base_url(SERVER_NAME="[::1]", SERVER_PORT="8080"),
+                 "http://[::1]:8080/blog")
+
     def test_default_port_is_omitted(self):
         self.eq_(self.base_url(SERVER_NAME="example.com", SERVER_PORT="80"),
                  "http://example.com/blog")

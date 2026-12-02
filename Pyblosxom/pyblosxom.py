@@ -94,6 +94,9 @@ class Pyblosxom:
                     # the port if it is the default one.  without
                     # either, base_url is just the path.
                     host = py_http.get('SERVER_NAME') or None
+                    if host and ':' in host and not host.startswith('['):
+                        # an IPv6 address goes in brackets in a URL
+                        host = '[%s]' % host
                     port = py_http.get('SERVER_PORT')
                     default_port = '443' if scheme == 'https' else '80'
                     if host and port and port != default_port:
