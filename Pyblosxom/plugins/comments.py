@@ -616,7 +616,8 @@ _FIELD_NAME_RE = re.compile(r'[A-Za-z_][A-Za-z0-9_.\-]{0,63}\Z')
 _EXTRA_FIELD_NAME_RE = re.compile(r'[A-Za-z][A-Za-z0-9_]{0,63}\Z')
 
 # Characters that are not allowed in XML 1.0 documents.
-_XML_INVALID_RE = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]')
+_XML_INVALID_RE = re.compile(
+    '[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]')
 
 # Characters that browsers strip from either end of a URL, and the
 # ones they remove anywhere in it.
@@ -954,14 +955,22 @@ class _CommentCleaner(HTMLParser):
         if self.posting:
             # drop leading and trailing whitespace, and whitespace
             # after list tags
+            # the text item that only has closing tags after it, if
+            # there is one
+            last = None
+            for i in range(len(items) - 1, -1, -1):
+                if items[i][0] == 'text':
+                    last = i
+                    break
+                if not items[i][2].startswith('/'):
+                    break
             prev_tag = None
             for i, item in enumerate(items):
                 if item[0] == 'text':
                     text = item[1]
                     if prev_tag is None or prev_tag in _STRIP_SPACE_AFTER:
                         text = text.lstrip()
-                    if all(it[0] == 'html' and it[2].startswith('/')
-                           for it in items[i + 1:]):
+                    if i == last:
                         text = text.rstrip()
                     items[i] = ('text', text, item[2])
                 else:

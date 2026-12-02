@@ -553,3 +553,25 @@ class TestNofollow(CommentEscapingTest):
         output = self.render()
         self.assertIn('<a rel="nofollow" href="http://home/">me</a>', output)
         self.assertIn('<a rel="nofollow" href="http://x/">x</a>', output)
+
+
+class TestCleanerDetails(CommentEscapingTest):
+    def test_characters_xml_cannot_hold_are_removed(self):
+        text = 'a\x00b\x0bc\ud800d\udfffe￾f￿g'
+        self.assertEqual('abcdefg', comments._XML_INVALID_RE.sub('', text))
+        # ordinary text, including characters outside the BMP, stays
+        text = 'tab\t line\n 日本語 \U0001f600'
+        self.assertEqual(text, comments._XML_INVALID_RE.sub('', text))
+
+    def test_whitespace_at_the_ends(self):
+        for body, expected in (
+                ('  a <b> b </b> ', 'a <b> b </b>'),
+                ('<ul> <li> x </li> </ul>  ', '<ul><li> x </li></ul>'),
+                (' x <i> y </i>', 'x <i> y</i>'),
+                ('<b> x </b>', '<b> x</b>')):
+            self.assertEqual(expected, comments.sanitize(body), body)
+
+    def test_many_tags(self):
+        # this took time quadratic in the number of tags
+        body = 'a <b>b</b> ' * 20000
+        self.assertEqual(body.rstrip(), comments.sanitize(body))
