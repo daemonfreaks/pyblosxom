@@ -430,14 +430,16 @@ def _finish_path_info(data, config, path_info):
     """Fills in the parts of the data dict that
     ``blosxom_process_path_info`` derives from what it found.
     """
-    # construct our final URL
+    # construct our final URL; the path is percent-encoded so that the
+    # url is a valid URL
     url = config['base_url']
-    if data['pi_bl'].startswith("/") and url.endswith("/"):
-        url = url[:-1] + data['pi_bl']
-    elif data['pi_bl'].startswith("/") or url.endswith("/"):
-        url = url + data["pi_bl"]
+    path = tools.quote_url_path(data['pi_bl'])
+    if path.startswith("/") and url.endswith("/"):
+        url = url[:-1] + path
+    elif path.startswith("/") or url.endswith("/"):
+        url = url + path
     else:
-        url = url + "/" + data['pi_bl']
+        url = url + "/" + path
     data['url'] = url
 
     # set path_info to our latest path_info

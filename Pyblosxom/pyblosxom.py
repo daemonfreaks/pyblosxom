@@ -86,10 +86,14 @@ class Pyblosxom:
         if not "base_url" in config:
             if 'SCRIPT_NAME' in py_http:
                 # allow http and https
+                # the Host header comes from the client: percent-encode
+                # whatever does not belong in a URL
                 config['base_url'] = '%s://%s%s' % \
                                      (py_http['wsgi.url_scheme'],
-                                      py_http['HTTP_HOST'],
-                                      py_http['SCRIPT_NAME'])
+                                      tools.quote_url_host(
+                                          py_http['HTTP_HOST']),
+                                      tools.quote_url_path(
+                                          py_http['SCRIPT_NAME']))
             else:
                 config["base_url"] = ""
 

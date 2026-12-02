@@ -289,6 +289,72 @@ class Testurlencode_text(UnitTestBase):
                     ("abc", "abc")):
             self.eq_(tools.urlencode_text(mem[0]), mem[1])
 
+
+class Testrequest_variables(UnitTestBase):
+    """tools.parse with template variables taken from the request"""
+    def test_plain_variable_is_escaped(self):
+        vd = {"pi_bl": "/a&b/<i>\"'", "other": "<i>"}
+        for template, expected in (
+                ("$pi_bl", "/a&amp;b/&lt;i&gt;&quot;&#x27;"),
+                ("$(pi_bl)", "/a&amp;b/&lt;i&gt;&quot;&#x27;"),
+                ("$(other)", "<i>")):
+            self.eq_(tools.parse(req, vd, template), expected)
+
+    def test_filters_get_the_value(self):
+        vd = dict(tools.STANDARD_FILTERS)
+        vd.update({"pi_bl": "/a&b/<i>", "url": "http://x/a?b=1&c=2",
+                   "show": lambda req, vd, s: "[%s]" % s})
+        for template, expected in (
+                ("$(escape(pi_bl))", "&#x2F;a&amp;b&#x2F;&lt;i&gt;"),
+                ("$pi_bl_escaped", "&#x2F;a&amp;b&#x2F;&lt;i&gt;"),
+                ("$(urlencode(pi_bl))", "/a%26b/%3Ci%3E"),
+                ("$pi_bl_urlencoded", "/a%26b/%3Ci%3E"),
+                ("$(show(pi_bl))", "[/a&b/<i>]"),
+                ("$(url)", "http://x/a?b=1&amp;c=2")):
+            self.eq_(tools.parse(req, vd, template), expected)
+
+    def test_other_values(self):
+        vd = {"path_info": ["a", "<i>"], "pi_yr": "2024", "flavour": "html"}
+        self.eq_(tools.parse(req, vd, "$(path_info)"),
+                 "[&#x27;a&#x27;, &#x27;&lt;i&gt;&#x27;]")
+        self.eq_(tools.parse(req, vd, "$pi_yr $flavour"), "2024 html")
+
+
+class Testquote_url_path(UnitTestBase):
+    """tools.quote_url_path"""
+    def test_unchanged(self):
+        for s in ("", "/", "/cat/entry.html", "/2024/05/06",
+                  "/a+b/c~d/e-f_g.h", "/(x)!*,;=:@", "/日記/entry"):
+            self.eq_(tools.quote_url_path(s), s)
+
+    def test_encoded(self):
+        for s, expected in (
+                ("/a b", "/a%20b"),
+                ("/a&b", "/a%26b"),
+                ("/100%", "/100%25"),
+                ("/a?b#c", "/a%3Fb%23c"),
+                ("/<x y=\"z\" 'w'>", "/%3Cx%20y=%22z%22%20%27w%27%3E"),
+                ("/a\\b$c`d", "/a%5Cb%24c%60d"),
+                ("/a\nb\x00", "/a%0Ab%00"),
+                ("/a\x85b c‮d", "/a%C2%85b%E2%80%A8c%E2%80%AEd"),
+                ("/a\udcffb", "/a%FFb")):
+            self.eq_(tools.quote_url_path(s), expected)
+
+
+class Testquote_url_host(UnitTestBase):
+    """tools.quote_url_host"""
+    def test_unchanged(self):
+        for s in ("example.com", "example.com:8080", "[::1]:8080",
+                  "my-blog.example.com", "localhost"):
+            self.eq_(tools.quote_url_host(s), s)
+
+    def test_encoded(self):
+        for s, expected in (("a/b", "a%2Fb"),
+                            ("a\"b<c>", "a%22b%3Cc%3E"),
+                            ("a b", "a%20b")):
+            self.eq_(tools.quote_url_host(s), expected)
+
+
 class TestStripper(UnitTestBase):
     """tools.Stripper class"""
 

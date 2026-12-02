@@ -220,6 +220,14 @@ class Testpathinfo(UnitTestBase):
             self._basic_test("/index.xml", {"url": "http://www.example.com/index.xml"})
             self._basic_test("/cata/index.foo", {"url": "http://www.example.com/cata/index.foo"})
 
+            # the url is percent-encoded; pi_bl is the path as it is
+            self._basic_test("/cata/a b&c<d>",
+                             {"url": "http://www.example.com/cata/a%20b%26c%3Cd%3E",
+                              "pi_bl": "cata/a b&c<d>"})
+            self._basic_test("/日記/2007",
+                             {"url": "http://www.example.com/日記",
+                              "pi_bl": "日記"})
+
         finally:
             self.tearDown()
 
