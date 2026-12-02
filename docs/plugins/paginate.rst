@@ -142,7 +142,8 @@ category::
 A ``page`` value that is not a number is ignored and the first page is
 shown.  A number for a page that doesn't exist (too big, or smaller
 than ``paginate_count_from``) shows the "not found" page.  If the
-parameter is given more than once, the first one is used.
+parameter is given more than once, the first one is used.  A list that
+fits on one page is not paged at all: ``page`` is ignored there.
 
 
 Note about static rendering
@@ -167,8 +168,13 @@ With the default ``paginate_count_from`` of 0, the second page is
 When the first page of an index is rendered, the other pages of that
 index are rendered as well.  This works for the index pages that the
 static renderer renders (``.../index.<flavour>``).  Other pages, such
-as the pages of ``static_urls``, are cut down to ``num_entries``
-entries and get no page navigation when they are rendered statically.
+as the pages of ``static_urls`` and urls with a query string, are cut
+down to ``num_entries`` entries and get no page navigation when they
+are rendered statically.
+
+During static rendering, a file name of the form
+``index_page<number>.<flavour>`` always means a page of an index, so
+don't give an entry such a name.
 
 
 License

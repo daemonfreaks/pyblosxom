@@ -562,3 +562,21 @@ class TestStaticRendering(PaginateTestBase):
         request = Request({}, {"PATH_INFO": "/index_page2.html"}, {})
         paginate.cb_pathinfo({"request": request})
         self.eq_(request.get_http()["PATH_INFO"], "/index_page2.html")
+
+    def test_no_static_pages_for_a_url_with_a_query_string(self):
+        request = Request({}, {"PATH_INFO": "/index.html"}, {"STATIC": 1})
+        self.assertIsNotNone(paginate.static_page_path(request, 0))
+        request = Request({}, {"PATH_INFO": "/index.html",
+                               "QUERY_STRING": "flav=rss"}, {"STATIC": 1})
+        self.assertIsNone(paginate.static_page_path(request, 0))
+
+    def test_verify_installation(self):
+        def verify(config):
+            with contextlib.redirect_stdout(io.StringIO()):
+                return paginate.verify_installation(Request(config, {}, {}))
+
+        # num_entries defaults to 5
+        self.assertTrue(verify({}))
+        self.assertTrue(verify({"num_entries": 3}))
+        self.assertFalse(verify({"num_entries": 0}))
+        self.assertFalse(verify({"num_entries": "x"}))

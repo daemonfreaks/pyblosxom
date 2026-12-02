@@ -141,7 +141,8 @@ category::
 A ``page`` value that is not a number is ignored and the first page is
 shown.  A number for a page that doesn't exist (too big, or smaller
 than ``paginate_count_from``) shows the "not found" page.  If the
-parameter is given more than once, the first one is used.
+parameter is given more than once, the first one is used.  A list that
+fits on one page is not paged at all: ``page`` is ignored there.
 
 
 Note about static rendering
@@ -166,8 +167,13 @@ With the default ``paginate_count_from`` of 0, the second page is
 When the first page of an index is rendered, the other pages of that
 index are rendered as well.  This works for the index pages that the
 static renderer renders (``.../index.<flavour>``).  Other pages, such
-as the pages of ``static_urls``, are cut down to ``num_entries``
-entries and get no page navigation when they are rendered statically.
+as the pages of ``static_urls`` and urls with a query string, are cut
+down to ``num_entries`` entries and get no page navigation when they
+are rendered statically.
+
+During static rendering, a file name of the form
+``index_page<number>.<flavour>`` always means a page of an index, so
+don't give an entry such a name.
 
 """
 
@@ -207,11 +213,13 @@ STATIC_PAGE_RE = re.compile(
 
 def verify_installation(request):
     config = request.get_configuration()
-    if config.get("num_entries", 0) == 0:
+    num_entries = config.get("num_entries", 5)
+    if not (isinstance(num_entries, int) and num_entries > 0):
         pwrap_error(
-            "Missing config property 'num_entries'.  paginate won't do "
-            "anything without num_entries set.  Either set num_entries "
-            "to a positive integer, or disable the paginate plugin."
+            "The config property 'num_entries' is not a positive "
+            "integer.  paginate won't do anything then.  Either set "
+            "num_entries to a positive integer (it defaults to 5), or "
+            "disable the paginate plugin.  "
             "See the documentation at the top of the paginate plugin "
             "code file for more details.")
         return False
@@ -337,8 +345,12 @@ def static_page_path(request, count_from):
     (below ``base_url``) of a page of the index being rendered, or
     ``None`` if what is being rendered isn't an index.
     """
-    path = request.get_http().get("PATH_INFO", "")
+    http = request.get_http()
+    path = http.get("PATH_INFO", "")
     if not isinstance(path, str):
+        return None
+    if http.get("QUERY_STRING"):
+        # the other pages would be rendered without the query string
         return None
     directory, filename = posixpath.split(path)
     name, ext = posixpath.splitext(filename)
