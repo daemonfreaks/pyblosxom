@@ -220,6 +220,38 @@ class TestFlavourName(RequestTestBase):
         self.eq_(status, "200 OK")
         self.assertIn("<rss", body)
 
+    def test_repeated_flavour_uses_the_first(self):
+        status, body = self.render("/", query_string="flav=rss&flav=html")
+        self.eq_(status, "200 OK")
+        self.assertIn("<rss", body)
+        status, body = self.render("/", query_string="flav=html&flav=rss")
+        self.eq_(status, "200 OK")
+        self.assertNotIn("<rss", body)
+
+    def test_flavour_that_is_an_uploaded_file(self):
+        # the default flavour is used instead of crashing
+        boundary = "XyZ"
+        payload = ("--%s\r\n"
+                   'Content-Disposition: form-data; name="flav"; '
+                   'filename="f.txt"\r\n'
+                   "Content-Type: text/plain\r\n\r\n"
+                   "rss\r\n--%s--\r\n" % (boundary, boundary)).encode()
+        environ = {"REQUEST_METHOD": "POST",
+                   "PATH_INFO": "/",
+                   "QUERY_STRING": "",
+                   "HTTP_HOST": "example.com",
+                   "wsgi.url_scheme": "http",
+                   "CONTENT_TYPE": "multipart/form-data; boundary=" + boundary,
+                   "CONTENT_LENGTH": str(len(payload)),
+                   "wsgi.input": io.BytesIO(payload)}
+        p = Pyblosxom({"datadir": self.datadir, "blog_title": "Test blog",
+                       "base_url": "http://example.com/blog"}, environ)
+        p.run()
+        response = p.get_response()
+        response.seek(0)
+        self.eq_(response.status, "200 OK")
+        self.assertNotIn("<rss", response.read())
+
 
 class TestLegitimatePaths(RequestTestBase):
     def setUp(self):
