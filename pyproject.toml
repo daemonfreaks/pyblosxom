@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyblosxom"
+dynamic = ["version"]
+description = "Pyblosxom is a file-based weblog engine."
+readme = {file = "README.rst", content-type = "text/x-rst"}
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "AUTHORS"]
+authors = [{name = "Will Kahn-Greene, et al"}]
+keywords = ["blog", "pyblosxom", "cgi", "weblog", "wsgi"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
+]
+
+[project.urls]
+Homepage = "https://github.com/daemonfreaks/pyblosxom"
+Source = "https://github.com/daemonfreaks/pyblosxom"
+Issues = "https://github.com/daemonfreaks/pyblosxom/issues"
+
+[project.scripts]
+pyblosxom-cmd = "Pyblosxom.commandline:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "Pyblosxom._version.__version__"}
+
+[tool.setuptools.packages.find]
+include = ["Pyblosxom*"]
+
+[tool.setuptools.package-data]
+# The blog template that "pyblosxom-cmd create" copies.
+"Pyblosxom.data" = ["*"]
+"Pyblosxom.flavours" = ["*.flav/*"]

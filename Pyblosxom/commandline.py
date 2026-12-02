@@ -545,3 +545,16 @@ def command_line_handler(scriptname, argv):
     for command_str, command_func, command_help in handlers:
         pwrap_error("    %-14s %s" % (command_str, command_help))
     return 1
+
+
+def main():
+    """Entry point of the ``pyblosxom-cmd`` command."""
+    # The blog's config.py is imported as the module "config", so the
+    # directory it is in has to be on sys.path: the directory of
+    # SCRIPT_FILENAME if set, and the current directory.
+    script = os.environ.get("SCRIPT_FILENAME", None)
+    if script is not None:
+        sys.path.insert(0, os.path.dirname(script))
+    sys.path.insert(0, os.getcwd())
+
+    return command_line_handler("pyblosxom-cmd", sys.argv)
