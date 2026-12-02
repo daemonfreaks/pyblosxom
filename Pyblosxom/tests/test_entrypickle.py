@@ -68,6 +68,16 @@ class TestEntryPickle(UnitTestBase):
         with open(nokey, "wb") as f:
             pickle.dump({"title": "x"}, f)
 
+        # the cache file of an entry that has been deleted since
+        gone = os.path.join(os.path.dirname(self.entry), "gone.txt")
+        with open(gone, "w") as f:
+            f.write("Title\nbody\n")
+        self.cache.load(gone)
+        self.cache.saveEntry({"title": "Gone"})
+        gone_cachefile = self.cache._cachefile
+        os.remove(gone)
+
         self.eq_(self.cache.keys(), [self.entry])
+        self.assertFalse(os.path.exists(gone_cachefile))
         self.assertFalse(os.path.exists(bad))
         self.assertFalse(os.path.exists(nokey))

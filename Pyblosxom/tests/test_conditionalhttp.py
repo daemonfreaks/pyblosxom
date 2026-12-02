@@ -70,6 +70,13 @@ class TestConditionalHTTP(UnitTestBase):
         self.assert_200(self.prepare(
             HTTP_IF_MODIFIED_SINCE="Wed, 20 Nov 2002 10:08:11 GMT"))
 
+    def test_if_none_match_comes_first(self):
+        later = "Thu, 21 Nov 2002 10:08:12 GMT"
+        self.assert_200(self.prepare(HTTP_IF_NONE_MATCH='"1"',
+                                     HTTP_IF_MODIFIED_SINCE=later))
+        self.assert_304(self.prepare(HTTP_IF_NONE_MATCH='"%s"' % MTIME,
+                                     HTTP_IF_MODIFIED_SINCE="not-a-date"))
+
     def test_if_modified_since_that_is_not_a_date(self):
         for value in ("not-a-date", "0", " ", "Wed, 20 Nov 2002",
                       "Wed, 20 Nov 99999 10:08:12 GMT",

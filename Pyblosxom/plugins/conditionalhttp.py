@@ -97,9 +97,15 @@ def cb_prepare(args):
         modified_since = parse_http_date(
             http.get('HTTP_IF_MODIFIED_SINCE', ''))
 
-        if ((http.get('HTTP_IF_NONE_MATCH', '') == '"%s"' % mtime) or
-             (http.get('HTTP_IF_NONE_MATCH', '') == '%s' % mtime) or
-             (modified_since is not None and modified_since >= int(mtime))):
+        # If-Modified-Since only counts when there is no If-None-Match
+        none_match = http.get('HTTP_IF_NONE_MATCH', '')
+        if none_match:
+            not_modified = none_match in ('"%s"' % mtime, '%s' % mtime)
+        else:
+            not_modified = (modified_since is not None
+                            and modified_since >= int(mtime))
+
+        if not_modified:
 
             renderer.add_header('Status', '304 Not Modified')
             renderer.add_header('ETag', '"%s"' % mtime)

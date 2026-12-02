@@ -77,8 +77,12 @@ class BlosxomCache(BlosxomCacheBase):
         """
         Check to see if the file is updated.
         """
-        return os.path.isfile(self._cachefile) and \
-            os.stat(self._cachefile)[8] >= os.stat(self._entryid)[8]
+        try:
+            return os.path.isfile(self._cachefile) and \
+                os.stat(self._cachefile)[8] >= os.stat(self._entryid)[8]
+        except OSError:
+            # the entry is gone
+            return False
 
     def saveEntry(self, entrydata):
         """
