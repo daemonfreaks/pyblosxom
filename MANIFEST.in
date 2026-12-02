@@ -3,8 +3,8 @@ include README.rst
 include INSTALL
 include LICENSE
 include AUTHORS
-include SECURITY.md
-include CONTRIBUTING.md
+include SECURITY.rst
+include CONTRIBUTING.rst
 include UPGRADE
 include pytest.ini
 
