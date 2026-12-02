@@ -129,7 +129,7 @@ def parse(story, request):
 
 def readfile(filename, request):
     entry_data = {}
-    lines = open(filename).readlines()
+    lines = tools.read_entry_lines(filename, request)
 
     if len(lines) == 0:
         return {"title": "", "body": ""}

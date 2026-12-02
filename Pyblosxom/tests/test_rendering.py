@@ -294,3 +294,28 @@ class TestRendering(UnitTestBase):
         body = response.read()
         self.assertIn("Flavour error", body)
         self.assertNotIn("error.flav", body)
+
+    def test_undecodable_entry_does_not_break_the_front_page(self):
+        self.write_entry("first.txt")
+        self.write_file(os.path.join("entries", "bad.txt"),
+                        b"Bad \xff\xfe title\n<p>Damaged</p>\n", mode="wb")
+        status, body = self.render()
+        self.eq_(status, "200 OK")
+        self.assertIn("Hello there", body)
+        self.assertIn("Bad \ufffd\ufffd title", body)
+
+    def test_undecodable_entry_can_be_requested_directly(self):
+        self.write_file(os.path.join("entries", "bad.txt"),
+                        b"Bad \xff\xfe title\n<p>Damaged</p>\n", mode="wb")
+        status, body = self.render("/bad.html")
+        self.eq_(status, "200 OK")
+        self.assertIn("Bad \ufffd\ufffd title", body)
+
+    def test_entry_in_the_blog_encoding_is_read(self):
+        self.write_file(os.path.join("entries", "jp.txt"),
+                        "\u65e5\u672c\u8a9e\n<p>\u672c\u6587</p>\n"
+                        .encode("euc_jp"), mode="wb")
+        status, body = self.render(blog_encoding="euc_jp")
+        self.eq_(status, "200 OK")
+        self.assertIn("\u65e5\u672c\u8a9e", body)
+        self.assertIn("\u672c\u6587", body)

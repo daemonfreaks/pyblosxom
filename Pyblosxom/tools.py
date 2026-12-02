@@ -11,6 +11,7 @@
 """
 
 import html
+import io
 from html.parser import HTMLParser
 import re
 import os
@@ -1346,3 +1347,50 @@ def log_caller(frame_num=1, log_file=None):
     log = getLogger(log_file)
     log.info("\n  module: %s\n  filename: %s\n  line: %s\n  subroutine: %s",
              module, filename, line, subr)
+
+
+def read_entry_lines(filename, request):
+    """Reads the lines of an entry file in the blog encoding.
+
+    Bytes that are not valid in the blog encoding (``blog_encoding``,
+    default ``utf-8``) are read as replacement characters, so that one
+    damaged file cannot break the pages that list it.  Such a file is
+    logged as a warning.
+
+    :param filename: the entry file to read
+    :param request: a standard request object
+
+    :returns: the list of lines, with their line endings
+    """
+    encoding = request.get_configuration().get("blog_encoding", "utf-8")
+    try:
+        with open(filename, "r", encoding=encoding) as f:
+            return f.readlines()
+    except UnicodeError:
+        pass
+
+    with open(filename, "rb") as f:
+        data = f.read()
+    try:
+        text = data.decode(encoding, "replace")
+    except UnicodeError:
+        # some codecs refuse the data as a whole (UTF-16 and UTF-32
+        # want a byte order mark, for example)
+        text = data.decode("ascii", "replace")
+    # the page is sent in the blog encoding, so the replacement
+    # character has to be one that it can hold
+    try:
+        "\ufffd".encode(encoding)
+    except UnicodeError:
+        text = text.replace("\ufffd", "?")
+    # split into lines the way reading a text file does
+    lines = io.StringIO(text, newline=None).readlines()
+
+    try:
+        get_logger().warning(
+            "entry file %s is not valid %s text; read with "
+            "replacement characters", filename, encoding)
+    except Exception:
+        # logging must not be the reason an entry cannot be shown
+        pass
+    return lines

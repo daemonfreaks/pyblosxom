@@ -85,7 +85,7 @@ def cb_preformat(args):
 
 
 def parse(story, request):
-    body = md.convert(story.decode("utf-8")).encode("utf-8")
+    body = md.convert(story)
     md.reset()
     return body
 
@@ -94,7 +94,7 @@ def readfile(filename, request):
     logger = tools.get_logger()
     logger.info("Calling readfile for %s", filename)
     entry_data = {}
-    lines = open(filename).readlines()
+    lines = tools.read_entry_lines(filename, request)
 
     if len(lines) == 0:
         return {"title": "", "body": ""}
