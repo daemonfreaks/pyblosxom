@@ -110,8 +110,12 @@ class WSGITestBase(RequestTestBase):
         if not hasattr(self, "server_url"):
             self.server_url = self.start_server()
         try:
-            with urllib.request.urlopen(self.server_url + path,
-                                        timeout=30) as response:
+            # go straight to the server, whatever proxy the
+            # environment names
+            opener = urllib.request.build_opener(
+                urllib.request.ProxyHandler({}))
+            with opener.open(self.server_url + path,
+                             timeout=30) as response:
                 return response.status, response.read().decode("utf-8")
         except urllib.error.HTTPError as e:
             with e:
