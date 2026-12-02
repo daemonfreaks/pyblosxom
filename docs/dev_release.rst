@@ -46,7 +46,8 @@
 
         tar -xzvf pyblosxom-x.y.tar.gz
         cd pyblosxom-x.y
-        python setup.py sdist upload
+        python -m build
+        python -m twine upload dist/*
 
 14. Send email to pyblosxom-users and pyblosxom-devel.
 

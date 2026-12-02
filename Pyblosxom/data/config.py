@@ -21,7 +21,7 @@ py = {}
 # Codebase configuration
 # ======================
 
-# If you did not install Pyblosxom as a library (i.e. python setup.py install)
+# If you did not install Pyblosxom as a library (i.e. with pip install)
 # then uncomment this next line and point it to your Pyblosxom installation
 # directory.
 # 
