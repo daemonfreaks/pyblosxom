@@ -89,7 +89,9 @@ Pertinent to users:
     string uses the first value instead of failing.
 
 11. ``rfc822date`` (used in RSS feeds) always uses English day and
-    month names, whatever the locale.
+    month names, whatever the locale, and so do ``latest_rfc822date``
+    and the ``Last-Modified`` header of the conditionalhttp plugin.
+    Rendering no longer changes the locale of the process.
 
 12. comments plugin:
 
@@ -135,7 +137,15 @@ Pertinent to users:
     readmore fix for a breakpoint that a markup plugin wrapped in
     tags.  The other changes in 1.5.4 are included.
 
-19. Many other fixes for Python 3 in the core and the plugins
+19. Entry cache (``cacheDriver`` set to ``entrypickle``): cache files
+    that cannot be read, such as many of those written by 1.5 under
+    Python 2, are ignored and written again.  You can also empty the
+    cache directory when you upgrade.
+
+20. conditionalhttp plugin: an ``If-Modified-Since`` header that is
+    not a date is ignored instead of making the request fail.
+
+21. Many other fixes for Python 3 in the core and the plugins
     (static rendering with ``--incremental``, the markdown parser,
     conditionalhttp, disqus links use ``https``, and more).
 
