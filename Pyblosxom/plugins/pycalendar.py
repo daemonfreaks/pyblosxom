@@ -72,6 +72,7 @@ __license__ = "Public domain"
 __registrytags__ = "1.4, 1.5, core"
 
 
+import html
 import time
 import calendar
 import string
@@ -117,7 +118,8 @@ class PyblCalendar:
         entry_list = data["entry_list"]
 
         root = config["datadir"]
-        baseurl = config.get("base_url", "")
+        # base_url can come from the Host header of the request
+        baseurl = html.escape(config.get("base_url", ""))
 
         self._today = time.localtime()
 

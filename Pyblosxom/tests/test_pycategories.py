@@ -7,10 +7,12 @@
 # LICENSE for distribution details.
 #######################################################################
 
+import io
 import time
 import os
 
 from Pyblosxom.entries.base import generate_entry
+from Pyblosxom.forms import parse_form
 
 from Pyblosxom.tests import PluginTest, TIMESTAMP
 from Pyblosxom.plugins import pycategories
@@ -65,3 +67,93 @@ class Test_pycategories(PluginTest):
                  '<li><a href="http://bl.og//cat2/index.html">cat2/</a> (1)</li>',
                  '</ul></li>',
                  '</ul>']))
+
+
+class Test_pycategories_escaping(PluginTest):
+    """The values that go into the category links are escaped for
+    where they land, and the flavour from the request is only used if
+    it looks like a flavour name."""
+
+    HOSTILE_FLAVOUR = '"><script>alert(1)</script>'
+
+    def setUp(self):
+        PluginTest.setUp(self, pycategories)
+        self.request.get_data()["extensions"] = {"txt": parse_text}
+
+    def tearDown(self):
+        PluginTest.tearDown(self)
+
+    def generate_entry(self, filename):
+        filename = os.path.join(self.datadir, filename)
+        if not os.path.exists(os.path.dirname(filename)):
+            os.makedirs(os.path.dirname(filename))
+        with open(filename, "w") as fp:
+            fp.write("Test entry\nbody body body\n")
+
+    def set_query_string(self, query_string):
+        self.request._form = parse_form(
+            io.BytesIO(b""),
+            {"REQUEST_METHOD": "GET", "QUERY_STRING": query_string})
+
+    def categorylinks(self):
+        pycategories.cb_prepare(self.args)
+        return str(self.request.get_data()["categorylinks"])
+
+    def test_flavour_from_request(self):
+        self.generate_entry("cat1/test.txt")
+        self.set_form_data({"flav": "rss20"})
+        output = self.categorylinks()
+        self.assertIn('href="http://bl.og//cat1/index.rss20"', output)
+
+    def test_hostile_flavour_falls_back_to_default(self):
+        self.generate_entry("cat1/test.txt")
+        self.set_form_data({"flav": self.HOSTILE_FLAVOUR})
+        output = self.categorylinks()
+        self.assertNotIn("<script", output)
+        self.assertIn('href="http://bl.og//cat1/index.html"', output)
+
+    def test_unusable_flavour_falls_back_to_configured_default(self):
+        self.config["default_flavour"] = "xhtml"
+        self.generate_entry("cat1/test.txt")
+        for value in ("a b", "../x", "a.b", "html\n"):
+            self.set_form_data({"flav": value})
+            output = self.categorylinks()
+            self.assertIn('href="http://bl.og//cat1/index.xhtml"', output,
+                          repr(value))
+
+    def test_flavour_given_twice(self):
+        self.generate_entry("cat1/test.txt")
+        self.set_query_string("flav=rss&flav=atom")
+        output = self.categorylinks()
+        self.assertIn('href="http://bl.og//cat1/index.rss"', output)
+
+    def test_category_names_are_escaped(self):
+        self.generate_entry('a&b<i>"x\'/test.txt')
+        output = self.categorylinks()
+        self.assertNotIn("<i>", output)
+        self.assertIn(
+            '<li><a href="http://bl.og//a%26b%3Ci%3E%22x%27/index.html">'
+            'a&amp;b&lt;i&gt;&quot;x&#x27;/</a> (1)</li>',
+            output)
+
+    def test_fullcategory_is_escaped(self):
+        self.config["category_item"] = "%(fullcategory)s|%(category)s"
+        self.generate_entry("a<b>/c&d/test.txt")
+        output = self.categorylinks()
+        self.assertIn("a&lt;b&gt;/c&amp;d/|c&amp;d/", output)
+
+    def test_non_ascii_category_names_are_unchanged(self):
+        self.generate_entry("日記/test.txt")
+        output = self.categorylinks()
+        self.assertIn(
+            '<li><a href="http://bl.og//%E6%97%A5%E8%A8%98/index.html">'
+            '日記/</a> (1)</li>',
+            output)
+
+    def test_base_url_is_escaped(self):
+        self.config["base_url"] = 'http://bl.og/"><script>'
+        self.generate_entry("cat1/test.txt")
+        output = self.categorylinks()
+        self.assertNotIn("<script", output)
+        self.assertIn('href="http://bl.og/&quot;&gt;&lt;script&gt;/cat1/',
+                      output)

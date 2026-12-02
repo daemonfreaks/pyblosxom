@@ -23,6 +23,8 @@ for the story.
 
 It creates a ``$(tagcloud)`` variable for the tag cloud.
 
+It creates a ``$(feed_tags)`` variable for use in rss-feeds.
+
 
 Install
 =======
@@ -181,6 +183,30 @@ configuration property:
     Defaults to ``<a href="%(tagurl)s">%(tag)s</a>``.
 
     Tags are joined together with ``,``.
+
+``tags_feed_item``
+
+    This is the template for a single tag for a rss-feed.  It can use the
+    following bits:
+
+    * ``base_url`` - the baseurl for this blog
+    * ``flavour`` - the default flavour or flavour currently being viewed
+    * ``tag`` - the tag
+    * ``tagurl`` - url composed of baseurl, trigger and tag
+
+    Defaults to ``<category domain="%(base_url)s">%(tag)s</category>``
+
+    Tags are joined together with ``\n`` (newline).
+
+
+In all of these templates, ``base_url``, ``tag`` and ``tagurl`` have
+``&``, ``<``, ``>``, ``"`` and ``'`` replaced by HTML character
+references, so they can be used in HTML text and in attribute values.
+In ``tagurl``, the characters of the tag that can't appear in the path
+of a URL (such as spaces, ``#``, ``?`` and ``%``) are also
+percent-encoded.  ``flavour`` is the value of the ``flav`` query
+parameter if it is a flavour name made of letters, digits, ``_`` and
+``-``, and the ``default_flavour`` otherwise.
 
 
 Creating the tags index file

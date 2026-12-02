@@ -74,15 +74,24 @@ Available variables in the category_item template:
 =======================  ==========================  ====================
 variable                 example                     datatype
 =======================  ==========================  ====================
-base_url                 http://joe.com/blog/        string
-fullcategory_urlencoded  'dev/pyblosxom/status/'     string
-fullcategory             'dev/pyblosxom/status/'     string (urlencoded)
-category                 'status/'                   string
-category_urlencoded      'status/'                   string (urlencoed)
+base_url                 http://joe.com/blog/        string (escaped)
+fullcategory_urlencoded  'dev/pyblosxom/status/'     string (urlencoded)
+fullcategory             'dev/pyblosxom/status/'     string (escaped)
+category                 'status/'                   string (escaped)
+category_urlencoded      'status/'                   string (urlencoded)
 flavour                  'html'                      string
 count                    70                          int
 indent                   '&nbsp;&nbsp;&nbsp;&nbsp;'  string
 =======================  ==========================  ====================
+
+The escaped values have ``&``, ``<``, ``>``, ``"`` and ``'`` replaced
+by HTML character references, so they can be used in HTML text and in
+attribute values.  The urlencoded values are percent-encoded for use
+in URLs.
+
+``flavour`` is the value of the ``flav`` query parameter if it is a
+flavour name made of letters, digits, ``_`` and ``-``, and the
+``default_flavour`` otherwise.
 """
 
 __author__ = "Will Kahn-Greene"
@@ -98,7 +107,15 @@ __registrytags__ = "1.4, 1.5, core"
 from Pyblosxom import tools
 from Pyblosxom.memcache import memcache_decorator
 from Pyblosxom.tools import pwrap
+import html
 import os
+import re
+
+
+# A flavour name ends up in URLs and is the name of a directory
+# ("<name>.flav"), so a flavour from the request is only used if it
+# looks like one.
+FLAVOUR_NAME_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 
 DEFAULT_START = r'<ul class="categorygroup">'
@@ -119,6 +136,18 @@ def verify_installation(request):
             "the documentation at the top of the pycategories plugin code "
             "file for more details.")
     return True
+
+
+def get_flavour(request):
+    """Returns the flavour to use in links: the ``flav`` form field if
+    it is a plausible flavour name, otherwise the default flavour.
+    """
+    config = request.get_configuration()
+    default = config.get("default_flavour", "html")
+    flavour = request.get_form().getfirst("flav")
+    if isinstance(flavour, str) and FLAVOUR_NAME_RE.fullmatch(flavour):
+        return flavour
+    return default
 
 
 class PyblCategories:
@@ -143,13 +172,10 @@ class PyblCategories:
         finish_t = config.get("category_finish", DEFAULT_FINISH)
 
         self._baseurl = config.get("base_url", "")
+        # base_url can come from the Host header of the request
+        base_url = html.escape(self._baseurl)
 
-        form = self._request.get_form()
-
-        if 'flav' in form:
-            flavour = form['flav'].value
-        else:
-            flavour = config.get('default_flavour', 'html')
+        flavour = get_flavour(self._request)
 
         # build the list of all entries in the datadir
         elist = tools.walk(self._request, root)
@@ -211,21 +237,26 @@ class PyblCategories:
                         output.append(begin_t)
 
             # now we build the dict with the values for substitution
-            d = {"base_url": self._baseurl,
-                 "fullcategory": item + "/",
-                 "category": itemlist[-1] + "/",
-                 "flavour": flavour,
-                 "count": num,
-                 "indent": tab}
+            fullcategory = item + "/"
+            category = itemlist[-1] + "/"
 
             # this prevents a double / in the root category url
             if item == "":
-                d["fullcategory"] = item
+                fullcategory = item
 
-            # this adds urlencoded versions
-            d["fullcategory_urlencoded"] = (
-                tools.urlencode_text(d["fullcategory"]))
-            d["category_urlencoded"] = tools.urlencode_text(d["category"])
+            # category names come from the filesystem: the plain
+            # versions are escaped for HTML and the urlencoded
+            # versions are percent-encoded, which leaves nothing that
+            # needs escaping in HTML
+            d = {"base_url": base_url,
+                 "fullcategory": html.escape(fullcategory),
+                 "category": html.escape(category),
+                 "fullcategory_urlencoded": tools.urlencode_text(
+                     fullcategory),
+                 "category_urlencoded": tools.urlencode_text(category),
+                 "flavour": flavour,
+                 "count": num,
+                 "indent": tab}
 
             # and we toss it in the thing
             output.append(item_t % d)

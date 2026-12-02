@@ -195,7 +195,17 @@ configuration property:
 
     Defaults to ``<category domain="%(base_url)s">%(tag)s</category>``
 
-    Tags are joined together with ``\n`` (newline).
+    Tags are joined together with ``\\n`` (newline).
+
+
+In all of these templates, ``base_url``, ``tag`` and ``tagurl`` have
+``&``, ``<``, ``>``, ``"`` and ``'`` replaced by HTML character
+references, so they can be used in HTML text and in attribute values.
+In ``tagurl``, the characters of the tag that can't appear in the path
+of a URL (such as spaces, ``#``, ``?`` and ``%``) are also
+percent-encoded.  ``flavour`` is the value of the ``flav`` query
+parameter if it is a flavour name made of letters, digits, ``_`` and
+``-``, and the ``default_flavour`` otherwise.
 
 
 Creating the tags index file
@@ -261,11 +271,58 @@ __license__ = "MIT"
 __registrytags__ = "1.5, core"
 
 
+import html
 import os
 import pickle as pickle
+import re
 import shutil
 
 from Pyblosxom.memcache import memcache_decorator
+
+
+# A flavour name ends up in URLs and is the name of a directory
+# ("<name>.flav"), so a flavour from the request is only used if it
+# looks like one.
+FLAVOUR_NAME_RE = re.compile(r"[A-Za-z0-9_-]+")
+
+# ASCII characters that are percent-encoded when a tag goes into the
+# path of a URL: controls, space, and the characters that end the path
+# or can't appear in a URL.  Other characters, non-ASCII ones included,
+# are left as they are.
+_URL_PATH_UNSAFE = set(chr(c) for c in range(0x21)) | set('\x7f"#%<>?\\^`{|}')
+
+
+def get_flavour(request):
+    """Returns the flavour to use in links: the ``flav`` form field if
+    it is a plausible flavour name, otherwise the default flavour.
+    """
+    config = request.get_configuration()
+    default = config.get("default_flavour", "html")
+    flavour = request.get_form().getfirst("flav")
+    if isinstance(flavour, str) and FLAVOUR_NAME_RE.fullmatch(flavour):
+        return flavour
+    return default
+
+
+def quote_path(s):
+    """Percent-encodes the characters of ``s`` that can't appear as
+    they are in the path of a URL.
+    """
+    return "".join("%%%02X" % ord(c) if c in _URL_PATH_UNSAFE else c
+                   for c in s)
+
+
+def tag_vars(baseurl, trigger, flavour, tag):
+    """Returns the template variables for a tag, escaped for HTML.
+
+    ``tagurl`` is the URL of the tag's page with the tag
+    percent-encoded as needed, then escaped for HTML.
+    """
+    tagurl = "/".join([baseurl, quote_path(trigger), quote_path(tag)])
+    return {"base_url": html.escape(baseurl),
+            "flavour": flavour,
+            "tag": html.escape(tag),
+            "tagurl": html.escape(tagurl)}
 
 
 def savefile(path, tagdata):
@@ -479,28 +536,23 @@ def cb_story(args):
     tags.sort()
     entry["tags_raw"] = tags
 
-    form = request.get_form()
-    try:
-        flavour = form["flav"].value
-    except KeyError:
-        flavour = config.get("default_flavour", "html")
+    flavour = get_flavour(request)
     baseurl = config.get("base_url", "")
     trigger = config.get("tags_trigger", "tag")
     template = config.get("tags_item", '<a href="%(tagurl)s">%(tag)s</a>')
     feed_template = config.get("tags_feed_item", '<category domain="%(base_url)s">%(tag)s</category>')
 
-    tags = [template % {"base_url": baseurl,
-                        "flavour": flavour,
-                        "tag": tag,
-                        "tagurl": "/".join([baseurl, trigger, tag])}
+    tags = [template % tag_vars(baseurl, trigger, flavour, tag)
             for tag in tags]
     entry["tags"] = ", ".join(tags)
 
-    feed_tags = [feed_template % {"base_url": baseurl,
-                        "flavour": flavour,
-                        "tag": tag,
-                        "baseurl": "/".join([baseurl, trigger, tag])}
-            for tag in feed_tags]
+    def feed_vars(tag):
+        d = tag_vars(baseurl, trigger, flavour, tag)
+        # "baseurl" is what this variable used to be called
+        d["baseurl"] = d["tagurl"]
+        return d
+
+    feed_tags = [feed_template % feed_vars(tag) for tag in feed_tags]
     entry["feed_tags"] = "\n ".join(feed_tags)
     return args
 
@@ -523,21 +575,14 @@ def cb_head(args):
 
     output = []
 
-    form = request.get_form()
-    try:
-        flavour = form["flav"].value
-    except KeyError:
-        flavour = config.get("default_flavour", "html")
+    flavour = get_flavour(request)
     baseurl = config.get("base_url", "")
     trigger = config.get("tags_trigger", "tag")
 
     output.append(start_t)
     for item in tags:
-        d = {"base_url": baseurl,
-             "flavour": flavour,
-             "tag": item,
-             "count": len(tagsdata[item]),
-             "tagurl": "/".join([baseurl, trigger, item])}
+        d = tag_vars(baseurl, trigger, flavour, item)
+        d["count"] = len(tagsdata[item])
         output.append(item_t % d)
     output.append(finish_t)
 
@@ -581,12 +626,9 @@ def cb_head(args):
                     tag_class = tag_size_class
                     break
 
-            d = {"base_url": baseurl,
-                 "flavour": flavour,
-                 "class": tag_class,
-                 "tag": tag,
-                 "count": len(tagsdata[tag]),
-                 "tagurl": "/".join([baseurl, trigger, tag])}
+            d = tag_vars(baseurl, trigger, flavour, tag)
+            d["class"] = tag_class
+            d["count"] = len(tagsdata[tag])
 
             tagcloud.append(item_t % d)
 
