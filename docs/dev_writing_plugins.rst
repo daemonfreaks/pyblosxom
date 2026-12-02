@@ -14,9 +14,8 @@ This chapter covers a bunch of useful things to know when writing
 Pyblosxom plugins.  This chapter, moreso than the rest of this manual,
 is very much a work in progress.
 
-If you need help with plugin development, sign up on the devel mailing
-list and/or join us on ``#pyblosxom`` on ``irc.freenode.net``.  More
-details in :ref:`project-details-and-contact`.
+If you need help with plugin development, ask in the `issue tracker
+<https://github.com/daemonfreaks/pyblosxom/issues>`_.
 
 FIXME - this needs more work
 
@@ -191,7 +190,7 @@ script or the ``pyblosxom-cmd`` script::
 
 or::
 
-    $ ./pyblcmd_dev.sh test --config ./newblog/
+    $ pyblosxom-cmd test --config ./newblog/
     pyblosxom-cmd version 1.5 dev
     Adding ./newblog/ to sys.path....
     Trying to import the config module....
@@ -285,7 +284,7 @@ example::
         try:
             pass
             # ...
-        except ValueError, e:
+        except ValueError as e:
             logger.error(e)
 
 
@@ -495,8 +494,9 @@ For example, this adds a command to print command line arguments::
 
 .. Note::
 
-   The plugin must be in a directory specified by ``load_plugins`` in
-   the user's ``config.py`` file.
+   The plugin must be in a directory listed in ``plugin_dirs`` in the
+   user's ``config.py`` file and, if ``load_plugins`` is set, be named
+   there.
 
 Executing the command looks like this::
 
