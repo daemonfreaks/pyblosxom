@@ -565,7 +565,8 @@ These template variables are only available in your story template.
    Example: ``<p>This is my first post!</p>``
 
 ``tb_id``
-   The trackback id of the entry.
+   An identifier of the entry made from its path (the name dates from
+   TrackBack, which is no longer supported).
 
    Example: ``_firstpost``
 
