@@ -82,8 +82,12 @@ for a release candidate, use ``2.0.0rc1`` and ``v2.0.0rc1`` instead.
        python3 -m venv /tmp/relcheck
        /tmp/relcheck/bin/pip install dist/pyblosxom-2.0.0-py3-none-any.whl
        /tmp/relcheck/bin/pyblosxom-cmd --version
-       cd /tmp && /tmp/relcheck/bin/pyblosxom-cmd create relblog
-       cd relblog && /tmp/relcheck/bin/pyblosxom-cmd test
+       (cd /tmp && /tmp/relcheck/bin/pyblosxom-cmd create relblog)
+       (cd /tmp/relblog && /tmp/relcheck/bin/pyblosxom-cmd test)
+
+   ``/tmp/relcheck`` and ``/tmp/relblog`` must not exist beforehand.
+   The parentheses keep the shell in the repository for the next
+   steps.
 
 4. Tag the release commit and push the tag::
 

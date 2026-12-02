@@ -89,8 +89,7 @@ Pertinent to users:
     string uses the first value instead of failing.
 
 11. ``rfc822date`` (used in RSS feeds) always uses English day and
-    month names, whatever the locale.  Rendering no longer changes the
-    locale of the process.
+    month names, whatever the locale.
 
 12. comments plugin:
 
@@ -132,10 +131,9 @@ Pertinent to users:
 17. The trackback and xmlrpc_pingback plugins are removed.  Take them
     out of ``load_plugins``.
 
-18. Not carried over from 1.5.4 yet: the newslists plugin, the
+18. Not carried over from 1.5.4 yet: the newslists plugin and the
     readmore fix for a breakpoint that a markup plugin wrapped in
-    tags, and the comments fix for posting with AJAX.  The other
-    changes in 1.5.4 are included.
+    tags.  The other changes in 1.5.4 are included.
 
 19. Many other fixes for Python 3 in the core and the plugins
     (static rendering with ``--incremental``, the markdown parser,
