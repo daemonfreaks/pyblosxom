@@ -1,4 +1,4 @@
-.. image:: https://github.com/daemonfreaks/pyblosxom/actions/workflows/tests.yml/badge.svg?branch=python3
+.. image:: https://github.com/daemonfreaks/pyblosxom/actions/workflows/tests.yml/badge.svg?branch=master
    :target: https://github.com/daemonfreaks/pyblosxom/actions/workflows/tests.yml
    :alt: Tests
    
