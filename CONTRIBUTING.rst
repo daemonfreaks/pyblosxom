@@ -57,7 +57,8 @@ Pull requests
 * Update the documentation in ``docs/`` when you change or add a
   feature.
 * Documentation files are written in reStructuredText (``.rst``), not
-  Markdown.
+  Markdown.  The only exception is ``SECURITY.md``, a pointer to
+  ``SECURITY.rst`` that GitHub needs to show the security policy.
 
 
 Licensing
