@@ -80,7 +80,12 @@ how tag metadata is formatted, and how tag lists triggered.
 
     This file needs to be readable by the process that runs your blog.
     This file needs to be writable by the process that creates the
-    index.
+    index (it is replaced when the index is built, so the directory
+    it is in needs to be writable, too).
+
+    The index is a UTF-8 JSON file: an object that maps each tag to the
+    list of the entry files that have the tag.  It is not a pickle
+    file, so it can't run code when it is loaded.
 
 ``tags_trigger``
 
@@ -233,6 +238,14 @@ or updating an entry or you should rebuild the tags file as a cron job.
 
    If you're using static rendering, you need to build the tags
    index before you statically render your blog.
+
+.. Note::
+
+   Pyblosxom 1.5 stored the tags index as a pickle file.  That file
+   can't be read by this version: if the index file is not a valid
+   tags index, the plugin logs a warning and works as if there were no
+   tags, until you run ``pyblosxom-cmd buildtags`` again.  So run it
+   once after upgrading from 1.5.
 
 
 Converting from categories to tags
