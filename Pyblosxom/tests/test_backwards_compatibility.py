@@ -20,7 +20,7 @@ class TestRequest(UnitTestBase):
         conf = r.get_configuration()
 
         for mem in (r.conf, r.config, r.configuration):
-            yield self.eq_, mem, conf
+            self.eq_(mem, conf)
 
     def test_http(self):
         r = Request({}, {"foo": "bar"}, {})

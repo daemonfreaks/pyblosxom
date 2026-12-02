@@ -123,13 +123,13 @@ pages files, so there are no restrictions (security or otherwise).
 For example::
 
    <%
-   print "testing"
+   print("testing")
    %>
 
    <%
    x = { "apple": 5, "banana": 6, "pear": 4 }
    for mem in x.keys():
-      print "<li>%s - %s</li>" % (mem, x[mem])
+      print("<li>%s - %s</li>" % (mem, x[mem]))
    %>
 
 The request object is available in python code blocks.  Reference it
@@ -137,7 +137,7 @@ by ``request``.  Example::
 
    <%
    config = request.get_configuration()
-   print "your datadir is: %s" % config["datadir"]
+   print("your datadir is: %s" % config["datadir"])
    %>
 
 """
@@ -155,7 +155,7 @@ __registrytags__ = "1.4, 1.5, core"
 
 
 import os
-import StringIO
+import io
 import sys
 import os.path
 from Pyblosxom.entries.fileentry import FileEntry
@@ -211,13 +211,13 @@ def eval_python_blocks(req, body):
             if start != -1 and end != -1:
                 codeblock = body[start + 2:end].lstrip()
 
-                sys.stdout = StringIO.StringIO()
-                sys.stderr = StringIO.StringIO()
+                sys.stdout = io.StringIO()
+                sys.stderr = io.StringIO()
 
                 try:
-                    exec codeblock in localsdict, globalsdict
-                except Exception, e:
-                    print "ERROR in processing: %s" % e
+                    exec(codeblock, localsdict, globalsdict)
+                except Exception as e:
+                    print("ERROR in processing: %s" % e)
 
                 output = sys.stdout.getvalue() + sys.stderr.getvalue()
                 body = body[:start] + output + body[end + 2:]
@@ -285,10 +285,11 @@ def cb_filelist(args):
     if not page_name:
         return
 
-    if page_name[-1] == os.sep:
-        page_name = page_name[:-1]
-    if page_name.find("/") > 0:
-        page_name = page_name[page_name.rfind("/"):]
+    # a page is a file directly in the pagesdir: only the last part
+    # of the path names it, and it must not lead anywhere else
+    page_name = page_name.rstrip("/").rsplit("/", 1)[-1]
+    if not page_name or tools.safe_join(pagesdir, page_name) is None:
+        return
 
     # if the page has a flavour, we use that.  otherwise
     # we default to the default flavour.
@@ -296,7 +297,7 @@ def cb_filelist(args):
     if flavour:
         data["flavour"] = flavour[1:]
 
-    ext = tools.what_ext(data["extensions"].keys(), pagesdir + page_name)
+    ext = tools.what_ext(list(data["extensions"].keys()), pagesdir + page_name)
 
     if not ext:
         return []

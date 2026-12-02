@@ -73,6 +73,9 @@ py["datadir"] = os.path.join(blogdir, "entries")
 # Where are this blog's flavours kept?
 py["flavourdir"] = os.path.join(blogdir, "flavours")
 
+# What is the file extension of this blog's entries?  Defaults to "txt".
+#py["entryext"] = "txt"
+
 # List of strings with directories that should be ignored (e.g. "CVS")
 # ex: py['ignore_directories'] = ["CVS", "temp"]
 py["ignore_directories"] = []
@@ -115,6 +118,12 @@ py["default_flavour"] = "html"
 # If you use log_filter and ommit the "root" channel here, app level messages 
 # are not logged! log_filter is mainly interesting to debug a specific plugin.
 #py["log_filter"] = ["root", "plugin1", "plugin2"]
+
+# When a request fails with an error, visitors get a plain error page
+# and the traceback goes to the web server's error log.  Set this to
+# True to show the traceback in the page as well while you set up your
+# blog.  Anyone can see it, so never leave this on.
+#py["show_crash_details"] = True
 
 
 

@@ -39,6 +39,13 @@ A flavour consists of at least the following templates:
 * **date_head** - shows at the start of a date
 * **date_foot** - shows at the end of a date
 
+The **content_type** and **story** templates are required: a request
+for a flavour that lacks one of them, after the templates of the
+included flavour of the same name and of the parent categories have
+been taken into account, gets the "flavour error" page, as a request
+for a flavour that doesn't exist does.  A template file that cannot
+be read as text is left out and a warning is logged.
+
 .. Note::
 
    Many plugins require additional templates to render their output in
@@ -205,6 +212,11 @@ files:
 
    For example, if ``.txt`` is the extension for entries in your blog,
    don't create a **txt** flavour!
+
+   Pyblosxom does not pick up template files in the datadir whose
+   extension is the extension of entry files: they are entries.  A
+   flavour named like the extension of your entries only works from a
+   flavour directory (for example ``txt.flav/``).
 
 
 Included flavours
@@ -387,6 +399,18 @@ There are two filters allowing for escaped and urlencoded values:
 
 Plugins can add additional filters.
 
+The variables whose values are taken from the request (``pi_bl``,
+``pi_yr``, ``pi_mo``, ``pi_da``, ``url``, ``flavour``, ``path_info``
+and ``root_datadir``) are HTML-escaped when you use them as they are,
+like ``$(pi_bl)``.  Filters get the value as it is, so
+``$(escape(pi_bl))`` is escaped once and ``$(urlencode(pi_bl))``
+encodes the path itself.
+
+This makes them safe in the text of a page and inside quoted attribute
+values.  It is not enough anywhere else: don't put them into attribute
+values without quotes, into scripts or into style sheets.  Filters
+that plugins add have to escape what they return themselves.
+
 .. Note::
 
    Pyblosxom versions 1.3 and 1.4 escaped and urlencoded variables
@@ -436,9 +460,11 @@ are calculated based on the request.
    Example: ``/home/subtle/blosxom/weblogs/tools/pyblosxom``
 
 ``url``
-   The PATH_INFO to this page.
+   The URL of this page: ``base_url`` followed by ``pi_bl``.
+   Characters that do not belong in the path of a URL, such as spaces,
+   ``&``, ``%`` and ``"``, are percent-encoded.
 
-   Example: ``pyblosxom/weblogs/tools/pyblosxom``
+   Example: ``http://example.com/blog/weblogs/tools/pyblosxom``
 
 ``flavour``
    The flavour that's being used to render this page.
@@ -479,7 +505,7 @@ are calculated based on the request.
 
 ``pi_bl``
    The entry the user requested to see if the request indicated a
-   specific entry.
+   specific entry.  ``$(pi_bl)`` is HTML-escaped (see above).
 
    Example: ``weblogs/tools/pyblosxom``
 

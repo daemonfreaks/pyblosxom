@@ -47,15 +47,15 @@ comment_form template::
         var dsq = document.createElement('script');
         dsq.type = 'text/javascript';
         dsq.async = true;
-        dsq.src = 'http://' + disqus_shortname + '.disqus.com/embed.js';
+        dsq.src = 'https://' + disqus_shortname + '.disqus.com/embed.js';
         (document.getElementsByTagName('head')[0] ||
          document.getElementsByTagName('body')[0]).appendChild(dsq);
       })();
     </script>
     <noscript>Please enable JavaScript to view the
-      <a href="http://disqus.com/?ref_noscript">comments powered by Disqus.</a>
+      <a href="https://disqus.com/?ref_noscript">comments powered by Disqus.</a>
     </noscript>
-    <a href="http://disqus.com" class="dsq-brlink"
+    <a href="https://disqus.com" class="dsq-brlink"
       >blog comments powered by <span class="logo-disqus">Disqus</span></a>
 """
 
@@ -76,7 +76,7 @@ from Pyblosxom.tools import pwrap_error
 def verify_installation(request):
     config = request.get_configuration()
 
-    if not config.has_key('disqus_shortname'):
+    if 'disqus_shortname' not in config:
         pwrap_error(
             "missing required config property 'disqus_shortname' which"
             "is necessary to determine which disqus site to link to.")
@@ -101,10 +101,10 @@ def cb_story(args):
 
     # This uses the same logic as comments.py for determining when
     # to show the comments.
-    if ((entry.has_key('absolute_path')
+    if (('absolute_path' in entry
          and len(renderer.getContent()) == 1
          and 'comment_form' in renderer.flavour
-         and not entry.has_key('nocomments'))):
+         and 'nocomments' not in entry)):
 
         # entry.getId() contains the path.
         output = []

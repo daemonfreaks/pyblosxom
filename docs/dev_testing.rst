@@ -21,17 +21,18 @@ Pyblosxom core code testing
 These tests are located in ``Pyblosxom/tests/`` and test the Pyblosxom
 core functionality and all core plugins.
 
-Tests are executed by::
+Tests are run with `pytest <https://docs.pytest.org/>`_.  Install it
+and run it from the top directory of the repository::
 
-   python setup.py test
+   pip install pytest
+   pytest
 
-This uses the ``test_suite`` parameter to setup which is in both
-distribute and setuptools.
+pytest finds the tests in files in ``Pyblosxom/tests/`` where the
+filename starts with ``test_`` and ends in ``.py``.
 
-The ``test_suite`` is ``Pyblosxom.tests.testrunner.test_suite`` which
-is a function that goes through all the files in ``Pyblosxom/tests/``
-and loads tests in files where the filename starts with ``test_`` and
-ends in ``.py``.
+To run the tests in a single file::
+
+   pytest Pyblosxom/tests/test_tools.py
 
 The ``Pyblosxom.tests`` package defines helper functions, classes, and
 other things to make testing easier.

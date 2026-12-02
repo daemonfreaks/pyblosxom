@@ -10,7 +10,8 @@
 """Utility module for functions that are useful to Pyblosxom and plugins.
 """
 
-import sgmllib
+import html
+from html.parser import HTMLParser
 import re
 import os
 import time
@@ -18,7 +19,7 @@ import os.path
 import stat
 import sys
 import locale
-import urllib
+import urllib.request, urllib.parse, urllib.error
 import inspect
 import textwrap
 
@@ -112,13 +113,13 @@ def initialize(config):
     # num2month = dict(zip(month2num.itervalues(), month2num))
     global num2month
     num2month = {}
-    for month_abbr, month_num in month2num.items():
+    for month_abbr, month_num in list(month2num.items()):
         num2month[month_num] = month_abbr
         num2month[int(month_num)] = month_abbr
 
     # all the valid month possibilities
     global MONTHS
-    MONTHS = num2month.keys() + month2num.keys()
+    MONTHS = list(num2month.keys()) + list(month2num.keys())
 
 
 def pwrap(s):
@@ -131,7 +132,7 @@ def pwrap(s):
         s = s[2:]
         linesep = os.linesep + "  "
 
-    print starter + linesep.join(textwrap.wrap(s, 72))
+    print(starter + linesep.join(textwrap.wrap(s, 72)))
 
 
 def pwrap_error(s):
@@ -200,7 +201,7 @@ def convert_configini_values(configini):
         return text
 
     config = {}
-    for key, value in configini.items():
+    for key, value in list(configini.items()):
         # in configini.items, we pick up a local_config which seems
         # to be a copy of what's in configini.items--puzzling.
         if isinstance(value, dict):
@@ -273,46 +274,106 @@ def urlencode_text(s):
     if not s:
         return s
 
-    return urllib.quote(s)
+    return urllib.parse.quote(s)
 
 STANDARD_FILTERS = {"escape": lambda req, vd, s: escape_text(s),
                     "urlencode": lambda req, vd, s: urlencode_text(s)}
 
 
-class Stripper(sgmllib.SGMLParser):
+# Template variables whose values are taken from the request.  When a
+# template uses one of these as a plain variable (``$pi_bl``,
+# ``$(pi_bl)``), the value is HTML/XML-escaped as it is put into the
+# page.  Filters such as ``escape`` and ``urlencode`` still get the
+# value as it is, so ``$(escape(pi_bl))`` is escaped only once.
+REQUEST_VARIABLES = frozenset(["pi_bl", "pi_yr", "pi_mo", "pi_da", "url",
+                               "flavour", "path_info", "root_datadir"])
+
+# characters that may appear as they are in the path of a URL (the
+# unreserved characters and the sub-delimiters of RFC 3986, without
+# "'", "&" and "$", plus "/", ":" and "@")
+_URL_PATH_SAFE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                           "abcdefghijklmnopqrstuvwxyz"
+                           "0123456789-._~/!()*+,;=:@")
+
+
+def _percent_encode(c):
+    try:
+        b = c.encode("utf-8")
+    except UnicodeEncodeError:
+        # a lone surrogate, which is how an undecodable byte is
+        # represented in os.environ
+        b = c.encode("utf-8", "surrogateescape")
+    return "".join("%%%02X" % x for x in b)
+
+
+def quote_url_path(s):
+    """Percent-encodes the characters of the path ``s`` that do not
+    belong in the path of a URL.
+
+    ``s`` is a decoded path, like ``PATH_INFO``, so a ``%`` in it is
+    encoded as well.  Printable non-ASCII characters are kept as they
+    are.  The result can be put into HTML and XML text and attribute
+    values as it is.
+
+    >>> quote_url_path("/cat/entry.html")
+    '/cat/entry.html'
+    >>> quote_url_path("/a b&c%d")
+    '/a%20b%26c%25d'
+    >>> quote_url_path('/<a href="x">')
+    '/%3Ca%20href=%22x%22%3E'
     """
-    SGMLParser that removes HTML formatting code.
+    return "".join(c if c in _URL_PATH_SAFE or
+                   (c > "\x7f" and c.isprintable()) else _percent_encode(c)
+                   for c in s)
+
+
+def quote_url_host(s):
+    """Percent-encodes the characters of the host ``s`` (from the
+    ``Host`` header) that do not belong in the host part of a URL.
+
+    >>> quote_url_host("example.com:8080")
+    'example.com:8080'
+    >>> quote_url_host("[::1]:8080")
+    '[::1]:8080'
+    >>> quote_url_host('a"b')
+    'a%22b'
+    """
+    return "".join(c if c in _URL_PATH_SAFE and c != "/" or c in "[]"
+                   else _percent_encode(c)
+                   for c in s)
+
+
+class Stripper(HTMLParser):
+    """
+    removes HTML formatting code.
     """
     def __init__(self):
-        """
-        Initializes the instance.
-        """
-        self.data = []
-        sgmllib.SGMLParser.__init__(self)
+        self.reset()
+        super().__init__()
+        self.strict = False
+        self.convert_charrefs= True
+        self.fed = []
 
-    def unknown_starttag(self, tag, attrs):
-        """
-        Implements unknown_starttag.  Appends a space to the buffer.
-        """
-        self.data.append(" ")
+    def handle_starttag(self, tag, args):
+        self.fed.append(" ")
 
-    def unknown_endtag(self, tag):
-        """
-        Implements unknown_endtag.  Appends a space to the buffer.
-        """
-        self.data.append(" ")
+    def handle_startendtag(self, tag, args):
+        self.fed.append(" ")
 
-    def handle_data(self, data):
-        """
-        Implements handle_data.  Appends data to the buffer.
-        """
-        self.data.append(data)
+    def handle_endtag(self, tag):
+        self.fed.append(" ")
+
+    def handle_data(self, d):
+        self.fed.append(d)
+    def get_data(self):
+        return ''.join(self.fed)
+
+    def close(self):
+        pass
 
     def gettext(self):
-        """
-        Returns the buffer.
-        """
-        return "".join(self.data)
+        return self.get_data()
+
 
 
 def commasplit(s):
@@ -452,10 +513,13 @@ class Replacer:
         else:
             args = None
 
-        if not vd.has_key(key):
+        if key not in vd:
             return ""
 
         r = vd[key]
+
+        # values taken from the request are put into the page as text
+        escape_value = key in REQUEST_VARIABLES and not callable(r)
 
         # if the value turns out to be a function, then we call it
         # with the args that we were passed.
@@ -471,9 +535,9 @@ class Replacer:
                     # otherwise it might be an identifier--check
                     # the vardict and return the value if it's in
                     # there
-                    if vd.has_key(s):
+                    if s in vd:
                         return vd[s]
-                    if s.startswith("$") and vd.has_key(s[1:]):
+                    if s.startswith("$") and s[1:] in vd:
                         return vd[s[1:]]
                     return s
                 args = [fix(arg.strip()) for arg in commasplit(args)]
@@ -485,7 +549,7 @@ class Replacer:
 
                 r = r(*args)
 
-            elif len(inspect.getargspec(r)[0]) == 2:
+            elif len(inspect.getfullargspec(r)[0]) == 2:
                 r = r(request, vd)
 
             else:
@@ -495,10 +559,13 @@ class Replacer:
 
         # convert non-strings to strings
         if not isinstance(r, str):
-            if isinstance(r, unicode):
+            if isinstance(r, str):
                 r = r.encode(self._encoding)
             else:
                 r = str(r)
+
+        if escape_value:
+            r = html.escape(r, quote=True)
 
         return r
 
@@ -556,7 +623,8 @@ def walk(request, root='.', recurse=0, pattern='', return_folders=0):
     # expand pattern
     if not pattern:
         ext = request.get_data()['extensions']
-        pattern = re.compile(r'.*\.(' + '|'.join(ext.keys()) + r')$')
+        pattern = re.compile(
+            r'.*\.(' + '|'.join(re.escape(e) for e in ext) + r')$')
 
     ignore = request.get_configuration().get("ignore_directories", None)
     if isinstance(ignore, str):
@@ -636,7 +704,7 @@ def filestat(request, filename):
     data = request.getData()
     filestat_cache = data.setdefault("filestat_cache", {})
 
-    if filestat_cache.has_key(filename):
+    if filename in filestat_cache:
         return filestat_cache[filename]
 
     argdict = {"request": request,
@@ -660,6 +728,82 @@ def filestat(request, filename):
     filestat_cache[filename] = timetuple
 
     return timetuple
+
+
+def get_entry_extension(config):
+    """
+    Returns the file extension of the entries that Pyblosxom's own
+    entry parser handles: the ``entryext`` setting, without a leading
+    dot.
+
+    :param config: the configuration dict
+
+    :returns: the extension (string) without the dot; ``"txt"`` if
+              ``entryext`` isn't set or isn't usable.
+    """
+    ext = config.get("entryext")
+    if isinstance(ext, str):
+        ext = ext.lstrip(".")
+        if ext:
+            return ext
+    return "txt"
+
+
+def is_within(root, path):
+    """
+    Checks whether ``path`` is ``root`` itself or lies below it.
+
+    Both paths are normalized first, so ``..`` and repeated separators
+    are taken into account.  Symbolic links are not resolved: this is
+    a check on the names, not on where the file system leads.
+
+    :param root: the directory that ``path`` has to stay in
+    :param path: the path to check
+
+    :returns: ``True`` if ``path`` is inside ``root``, ``False``
+              otherwise
+    """
+    root = os.path.normcase(os.path.normpath(os.path.abspath(root)))
+    path = os.path.normcase(os.path.normpath(os.path.abspath(path)))
+    if path == root:
+        return True
+    if not root.endswith(os.sep):
+        root = root + os.sep
+    return path.startswith(root)
+
+
+def safe_join(root, relpath):
+    """
+    Joins a path that came from a request (for example from
+    ``PATH_INFO``) onto ``root``, refusing anything that could name a
+    file outside of ``root``.
+
+    The path is refused if it contains a NUL character, if any of its
+    segments (split on ``/`` and on ``\\``) is ``..``, if it is
+    absolute, or if the joined path does not lie below ``root``.
+
+    ``..`` segments are refused outright instead of being collapsed:
+    the operating system resolves ``..`` after following a symbolic
+    link, so collapsing them by name could still lead outside of
+    ``root``.  Symbolic links that are inside ``root`` are followed
+    as usual; whoever controls ``root`` decides where they lead.
+
+    :param root: the directory the result has to stay in
+    :param relpath: the path relative to ``root``
+
+    :returns: the joined path (as ``os.path.join`` builds it), or
+              ``None`` if the path is refused
+    """
+    if "\0" in relpath:
+        return None
+    if ".." in re.split(r"[/\\]", relpath):
+        return None
+    if os.path.isabs(relpath):
+        return None
+    path = os.path.join(root, relpath)
+    if not is_within(root, path):
+        return None
+    return path
 
 
 def what_ext(extensions, filepath):
@@ -723,11 +867,11 @@ def importname(module_name, name):
             module = getattr(module, c)
         return module
 
-    except ImportError, ie:
+    except ImportError as ie:
         logger.error("Module %s in package %s won't import: %s" % \
                      (repr(module_name), repr(name), ie))
 
-    except StandardError, e:
+    except Exception as e:
         logger.error("Module %s not in in package %s: %s" % \
                      (repr(module_name), repr(name), e))
 
@@ -747,7 +891,7 @@ def generate_rand_str(minlen=5, maxlen=10):
     :returns: generated string
     """
     import random, string
-    chars = string.letters + string.digits
+    chars = string.ascii_letters + string.digits
     randstr = []
     randstr_size = random.randint(minlen, maxlen)
     x = 0
@@ -880,7 +1024,7 @@ def create_entry(datadir, category, filename, mtime, title, metadata, body):
 
     # format the metadata lines for the entry
     metadatalines = ["#%s %s" % (key, metadata[key])
-                     for key in metadata.keys()]
+                     for key in list(metadata.keys())]
 
     entry = addcr(title) + "\n".join(metadatalines) + body
 
@@ -1005,7 +1149,7 @@ def render_url(cdict, pathinfo, querystring=""):
 
     :returns: a Pyblosxom ``Response`` object.
     """
-    from pyblosxom import Pyblosxom
+    from .pyblosxom import Pyblosxom
 
     if querystring:
         request_uri = pathinfo + "?" + querystring

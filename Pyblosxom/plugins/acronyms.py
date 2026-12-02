@@ -75,7 +75,7 @@ This one is explicitly labeled an acronym::
 This one uses regular expression to match both ``UTF-8`` and
 ``UTF8``::
 
-    UTF\-?8 = 8-bit UCS/Unicode Transformation Format
+    UTF\\-?8 = 8-bit UCS/Unicode Transformation Format
 
 An abbreviation is a series of characters followed by a period.  If
 it's not followed by a period, then you need to explicitly state that
@@ -186,7 +186,7 @@ def verify_installation(request):
         firstpart = "(\\b" + firstpart.strip() + "\\b)"
         try:
             re.compile(firstpart)
-        except re.error, s:
+        except re.error as s:
             pwrap_error("- '%s' is not a properly formed regexp.  (%s)" %
                         (line, s))
             malformed = True
@@ -242,8 +242,8 @@ def cb_start(args):
     request.get_data()["acronyms"] = build_acronyms(lines)
 
 
-TAG_RE = re.compile("<\D.*?>")
-TAG_DIGIT_RE = re.compile("<\d+?>")
+TAG_RE = re.compile("<\\D.*?>")
+TAG_DIGIT_RE = re.compile("<\\d+?>")
 
 
 def cb_story(args):

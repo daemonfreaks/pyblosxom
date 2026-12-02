@@ -50,6 +50,9 @@ This plugin comes with Pyblosxom.  To install, do the following:
     These work the same as ``time.strftime`` in python.
 
     Additionally, you can use variables from config and data.
+    ``base_url`` and the values in data that come from the request
+    (such as ``pi_bl`` and ``flavour``) are escaped for HTML; the
+    other values are used as they are.
 
     .. Note::
 
@@ -76,6 +79,7 @@ __registrytags__ = "1.4, 1.5, core"
 from Pyblosxom import tools
 from Pyblosxom.memcache import memcache_decorator
 from Pyblosxom.tools import pwrap
+import html
 import time
 
 
@@ -109,6 +113,12 @@ class PyblArchives:
         full_dict = {}
         full_dict.update(config)
         full_dict.update(data)
+        # these come from the request, and so can base_url (from the
+        # Host header)
+        for key in tools.REQUEST_VARIABLES:
+            if isinstance(full_dict.get(key), str):
+                full_dict[key] = html.escape(full_dict[key])
+        full_dict["base_url"] = html.escape(config.get("base_url", ""))
 
         template = config.get('archive_template',
                               '<a href="%(base_url)s/%(Y)s/%(b)s">%(Y)s-%(b)s</a><br />')
@@ -122,7 +132,7 @@ class PyblArchives:
             if not (time_dict['Y'] + time_dict['m']) in archives:
                 archives[time_dict['Y'] + time_dict['m']] = (template % full_dict)
 
-        arc_keys = archives.keys()
+        arc_keys = list(archives.keys())
         arc_keys.sort()
         arc_keys.reverse()
         result = []

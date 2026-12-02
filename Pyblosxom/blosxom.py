@@ -2,6 +2,7 @@ import locale
 import os
 import sys
 import time
+import operator
 from Pyblosxom import tools
 from Pyblosxom.entries.fileentry import FileEntry
 
@@ -78,8 +79,8 @@ def blosxom_handler(request):
     data["latest_date"] = time.strftime('%a, %d %b %Y', mtime_tuple)
 
     # Make sure we get proper 'English' dates when using standards
-    loc = locale.getlocale(locale.LC_ALL)
-    locale.setlocale(locale.LC_ALL, 'C')
+    loc = locale.getlocale(locale.LC_TIME)
+    locale.setlocale(locale.LC_TIME, 'C')
 
     data["latest_w3cdate"] = time.strftime('%Y-%m-%dT%H:%M:%SZ',
                                            mtime_gmtuple)
@@ -87,7 +88,7 @@ def blosxom_handler(request):
                                               mtime_gmtuple)
 
     # set the locale back
-    locale.setlocale(locale.LC_ALL, loc)
+    locale.setlocale(locale.LC_TIME, loc)
 
     # we pass the request with the entry_list through the prepare
     # callback giving everyone a chance to transform the data.  the
@@ -252,7 +253,9 @@ def blosxom_sort_list_handler(args):
     entry_list = args["entry_list"]
 
     entry_list = [(e._mtime, e) for e in entry_list]
-    entry_list.sort()
+    # Sort only by first element. Second element is a FileEntry
+    # and doesn't support comparison operators.
+    entry_list.sort(key = operator.itemgetter(0))
     entry_list.reverse()
     entry_list = [e[1] for e in entry_list]
 
@@ -287,7 +290,7 @@ def blosxom_process_path_info(args):
     # string variable, the "default_flavour" setting in the config.py
     # file, or "html"
     flav = config.get("default_flavour", "html")
-    if form.has_key("flav"):
+    if "flav" in form:
         flav = form["flav"].value
 
     data['flavour'] = flav
@@ -315,7 +318,14 @@ def blosxom_process_path_info(args):
     while path_info and path_info.startswith("/"):
         path_info = path_info[1:]
 
-    absolute_path = os.path.join(config["datadir"], path_info)
+    absolute_path = tools.safe_join(config["datadir"], path_info)
+    if absolute_path is None:
+        # the path would lead outside of the datadir: there is
+        # nothing to show for it, so it ends up as a 404.
+        data["bl_type"] = ""
+        data["pi_bl"] = ""
+        _finish_path_info(data, config, [])
+        return
 
     path_info = path_info.split("/")
 
@@ -337,14 +347,14 @@ def blosxom_process_path_info(args):
     else:
         # this is either a file or a date
 
-        ext = tools.what_ext(data["extensions"].keys(), absolute_path)
+        ext = tools.what_ext(list(data["extensions"].keys()), absolute_path)
         if not ext:
             # it's possible we didn't find the file because it's got a
             # flavour thing at the end--so try removing it and
             # checking again.
             new_path, flav = os.path.splitext(absolute_path)
             if flav:
-                ext = tools.what_ext(data["extensions"].keys(), new_path)
+                ext = tools.what_ext(list(data["extensions"].keys()), new_path)
                 if ext:
                     # there is a flavour-like thing, so that's our new
                     # flavour and we adjust the absolute_path and
@@ -413,14 +423,23 @@ def blosxom_process_path_info(args):
                     data["bl_type"] = "dir"
                     data["root_datadir"] = absolute_path
 
-    # construct our final URL
+    _finish_path_info(data, config, path_info)
+
+
+def _finish_path_info(data, config, path_info):
+    """Fills in the parts of the data dict that
+    ``blosxom_process_path_info`` derives from what it found.
+    """
+    # construct our final URL; the path is percent-encoded so that the
+    # url is a valid URL
     url = config['base_url']
-    if data['pi_bl'].startswith("/") and url.endswith("/"):
-        url = url[:-1] + data['pi_bl']
-    elif data['pi_bl'].startswith("/") or url.endswith("/"):
-        url = url + data["pi_bl"]
+    path = tools.quote_url_path(data['pi_bl'])
+    if path.startswith("/") and url.endswith("/"):
+        url = url[:-1] + path
+    elif path.startswith("/") or url.endswith("/"):
+        url = url + path
     else:
-        url = url + "/" + data['pi_bl']
+        url = url + "/" + path
     data['url'] = url
 
     # set path_info to our latest path_info
@@ -458,4 +477,3 @@ def blosxom_truncate_list_handler(args):
     if num_entries and truncate:
         entry_list = entry_list[:num_entries]
     return entry_list
-

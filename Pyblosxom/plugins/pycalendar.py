@@ -72,6 +72,7 @@ __license__ = "Public domain"
 __registrytags__ = "1.4, 1.5, core"
 
 
+import html
 import time
 import calendar
 import string
@@ -96,7 +97,6 @@ class PyblCalendar:
 
         self._entries = {}
 
-    @memcache_decorator('pycalendar', True)
     def __str__(self):
         """
         Returns the on-demand generated string.
@@ -118,7 +118,8 @@ class PyblCalendar:
         entry_list = data["entry_list"]
 
         root = config["datadir"]
-        baseurl = config.get("base_url", "")
+        # base_url can come from the Host header of the request
+        baseurl = html.escape(config.get("base_url", ""))
 
         self._today = time.localtime()
 
@@ -133,9 +134,7 @@ class PyblCalendar:
         # this comes in as '', 2001, 2002, 2003, ...  so we can convert it
         # without an issue
         temp = data.get("pi_yr")
-        if not temp:
-            view[0] = int(self._today[0])
-        else:
+        if temp:
             view[0] = int(temp)
 
         # the month is a bit harder since it can come in as "08", "", or
@@ -145,8 +144,6 @@ class PyblCalendar:
             view[1] = int(temp)
         elif temp and temp in tools.month2num:
             view[1] = int(tools.month2num[temp])
-        else:
-            view[1] = int(self._today[1])
 
         self._view = view = tuple(view)
 
@@ -176,8 +173,11 @@ class PyblCalendar:
 
             # add an entry for yyyymm so we can figure out next/previous
             year = str(timetuple[0])
-            dayzfill = string.zfill(timetuple[1], 2)
-            yearmonth[year + dayzfill] = time.strftime("%b", timetuple)
+            dayzfill = str.zfill(str(timetuple[1]), 2)
+            # links use month numbers rather than month names: "%b"
+            # depends on the locale (e.g. " 9\u6708" in ja_JP) and such
+            # urls don't resolve.
+            yearmonth[year + dayzfill] = dayzfill
 
             # if the entry isn't in the year/month we're looking at with
             # the calendar, then we skip to the next one
@@ -185,10 +185,7 @@ class PyblCalendar:
                 continue
 
             # mark the entry because it's one we want to show
-            if config.get("static_monthnumbers"):
-                datepiece = time.strftime("%Y/%m/%d", timetuple)
-            else:
-                datepiece = time.strftime("%Y/%b/%d", timetuple)
+            datepiece = time.strftime("%Y/%m/%d", timetuple)
             self._entries[day] = (baseurl + "/" + datepiece, day)
 
         # Set the first day of the week (Sunday by default)
@@ -205,7 +202,7 @@ class PyblCalendar:
         # yyyymm strings we created, turning it into a list, sorting
         # them, and then finding "today"'s entry.  then the one before
         # it (index-1) is prev, and the one after (index+1) is next.
-        keys = yearmonth.keys()
+        keys = list(yearmonth.keys())
         keys.sort()
         thismonth = time.strftime("%Y%m", view)
 

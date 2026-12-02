@@ -47,11 +47,11 @@ For example, the following properties will use ``<ul>`` to open a
 category, ``</ul>`` to close a category and ``<li>`` for each item::
 
     py["category_start"] = "<ul>"
-    py["category_begin"] = "<li><ul>"
+    py["category_begin"] = "<ul>"
     py["category_item"] = (
         r'<li><a href="%(base_url)s/%(category_urlencoded)sindex">'
         r'%(category)s</a></li>')
-    py["category_end"] = "</li></ul>"
+    py["category_end"] = "</ul>"
     py["category_finish"] = "</ul>"
 
 
@@ -75,15 +75,24 @@ Available variables in the category_item template:
 =======================  ==========================  ====================
 variable                 example                     datatype
 =======================  ==========================  ====================
-base_url                 http://joe.com/blog/        string
-fullcategory_urlencoded  'dev/pyblosxom/status/'     string
-fullcategory             'dev/pyblosxom/status/'     string (urlencoded)
-category                 'status/'                   string
-category_urlencoded      'status/'                   string (urlencoed)
+base_url                 http://joe.com/blog/        string (escaped)
+fullcategory_urlencoded  'dev/pyblosxom/status/'     string (urlencoded)
+fullcategory             'dev/pyblosxom/status/'     string (escaped)
+category                 'status/'                   string (escaped)
+category_urlencoded      'status/'                   string (urlencoded)
 flavour                  'html'                      string
 count                    70                          int
 indent                   '&nbsp;&nbsp;&nbsp;&nbsp;'  string
 =======================  ==========================  ====================
+
+The escaped values have ``&``, ``<``, ``>``, ``"`` and ``'`` replaced
+by HTML character references, so they can be used in HTML text and in
+attribute values.  The urlencoded values are percent-encoded for use
+in URLs.
+
+``flavour`` is the value of the ``flav`` query parameter if it is a
+flavour name made of letters, digits, ``_`` and ``-``, and the
+``default_flavour`` otherwise.
 
 
 License

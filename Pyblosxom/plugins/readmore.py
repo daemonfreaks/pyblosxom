@@ -66,6 +66,11 @@ Configuration
    * ``%(flavour)s``   - the flavour selected now
    * ``%(file_path)s`` - path to the story (without extension)
 
+   ``url``, ``base_url`` and ``file_path`` are escaped for HTML.
+   ``flavour`` is the flavour being shown if it is a flavour name
+   made of letters, digits, ``_`` and ``-``, and the
+   ``default_flavour`` otherwise.
+
    .. Note::
 
       This template is formatted using Python string formatting---not
@@ -89,8 +94,6 @@ then you could have a blog entry like this::
       Ha ha!  Made you look below the break!
     </p>
 
-In order to produce valid HTML, the BREAK needs to be on a line of its
-own, i.e. not interspersed in text.
 
 Usage with rst_parser
 =====================
@@ -134,8 +137,15 @@ __license__ = "MIT"
 __registrytags__ = "1.5, core"
 
 
+import html
 import re
 from Pyblosxom.tools import pwrap
+
+
+# A flavour name ends up in URLs and is the name of a directory
+# ("<name>.flav"), so a flavour from the request is only used if it
+# looks like one.
+FLAVOUR_NAME_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 
 READMORE_BREAKPOINT = "BREAK"
@@ -186,7 +196,7 @@ def cb_start(args):
 
 def cb_story(args):
     entry = args["entry"]
-    if not entry.has_key("body"):
+    if "body" not in entry:
         return
 
     request = args["request"]
@@ -196,19 +206,8 @@ def cb_story(args):
     breakpoint = config.get("readmore_breakpoint", READMORE_BREAKPOINT)
     template = config.get("readmore_template", READMORE_TEMPLATE)
 
-    """
-    Check to see if the breakpoint is in the body.
-
-    Since it might have been wrapped in html tags by a markdown
-    plugin, grab everything from the end of breakpoint up to, but
-    excluding, either the first opening tag, or newline. We assume
-    that all this tag wrapping will stay on the same line.
-
-    XXX We might insist on the breakpoint occurring on the beginning
-        of a line of its own.
-    """
-    match = re.search('(' + breakpoint + ')(.*?)(<[ ]*?[^/].+|[\n])',
-                      entry["body"])
+    # check to see if the breakpoint is in the body.
+    match = re.search(breakpoint, entry["body"])
 
     # if not, return because we don't have to do anything
     if not match:
@@ -220,12 +219,15 @@ def cb_story(args):
         return
 
     # otherwise we replace the breakpoint with the template
-    base_url = config["base_url"]
-    file_path = entry["file_path"]
+    # base_url can come from the Host header of the request
+    base_url = html.escape(config["base_url"])
+    file_path = html.escape(entry["file_path"])
 
-    # Set and use current (or default) flavour for full entry
-    flavour = data.get(
-        "flavour", config.get("default_flavour", "html"))
+    # Set and use current (or default) flavour for full entry; it can
+    # come from the request
+    flavour = data.get("flavour")
+    if not (isinstance(flavour, str) and FLAVOUR_NAME_RE.fullmatch(flavour)):
+        flavour = config.get("default_flavour", "html")
 
     url = '%s/%s.%s' % (base_url, file_path, flavour)
 
@@ -235,4 +237,4 @@ def cb_story(args):
                         "flavour": flavour})
 
     entry["just_summary"] = 1
-    entry["body"] = entry["body"][:match.start(1)] + link + str(match.group(2))
+    entry["body"] = entry["body"][:match.start()] + link

@@ -66,6 +66,11 @@ Configuration
    * ``%(flavour)s``   - the flavour selected now
    * ``%(file_path)s`` - path to the story (without extension)
 
+   ``url``, ``base_url`` and ``file_path`` are escaped for HTML.
+   ``flavour`` is the flavour being shown if it is a flavour name
+   made of letters, digits, ``_`` and ``-``, and the
+   ``default_flavour`` otherwise.
+
    .. Note::
 
       This template is formatted using Python string formatting---not

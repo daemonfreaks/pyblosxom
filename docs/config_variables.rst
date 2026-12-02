@@ -390,6 +390,23 @@ Blog configuration
          py["flavourdir"] = "e:/blog/flavours/"
 
 
+.. py:data:: entryext
+
+   (optional) string; defaults to ``"txt"``
+
+   This is the file extension of the entry files that Pyblosxom reads
+   with its own entry parser.
+
+   For example, if you wanted to name your entries ``something.blx``
+   rather than ``something.txt``, then you would set ``entryext`` like
+   this::
+
+      py["entryext"] = "blx"
+
+   Files in your datadir with other extensions are ignored, unless you
+   use an entry parser plugin that handles them.
+
+
 .. py:data:: default_flavour
 
    (optional) string; defaults to ``"html"``
@@ -607,6 +624,35 @@ Logging configuration
    ``log_filter`` like this::
 
       py["log_filter"] = ["root", "comments"]
+
+
+.. py:data:: show_crash_details
+
+   (optional) boolean; defaults to False
+
+   When an error that Pyblosxom does not handle happens while it is
+   rendering a page, the visitor gets a plain "500 Internal Server
+   Error" page that says nothing about the error, your configuration,
+   your files or the request.  The traceback and the method, path and
+   query string of the request are written to the error stream of the
+   web server instead (``wsgi.errors`` of the request, or
+   ``sys.stderr``), which normally ends up in the web server's error
+   log.  The request headers (such as cookies) and the other
+   environment variables are not written.
+
+   If you set ``show_crash_details`` to ``True``, then the page shows
+   the Pyblosxom and Python versions and the traceback as well.  This
+   can help while you set up your blog::
+
+      py["show_crash_details"] = True
+
+   .. Warning::
+
+      Anyone who visits your blog can see these details, and an error
+      can be caused on purpose.  Turn this off as soon as you are done
+      and never leave it on for a blog that is on the Internet.
+
+   Only the value ``True`` (or ``1`` in an ini file) turns this on.
 
 
 .. _plugin-configuration:

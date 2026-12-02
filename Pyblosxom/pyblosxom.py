@@ -12,26 +12,23 @@
 setup and default handlers are defined here.
 """
 
-from __future__ import nested_scopes, generators
+
 
 # Python imports
-import cgi
 import locale
 import os
 import sys
 import time
 from Pyblosxom.blosxom import blosxom_entry_parser, blosxom_handler
 
-try:
-    from cStringIO import StringIO
-except ImportError:
-    from StringIO import StringIO
+from io import BytesIO, StringIO
 
 # Pyblosxom imports
 from Pyblosxom import __version__
 from Pyblosxom import crashhandling
 from Pyblosxom import tools
 from Pyblosxom import plugin_utils
+from Pyblosxom.forms import parse_form
 
 
 VERSION = __version__
@@ -87,12 +84,16 @@ class Pyblosxom:
         # otherwise we compose it from SCRIPT_NAME in the environment
         # or we leave it blank.
         if not "base_url" in config:
-            if py_http.has_key('SCRIPT_NAME'):
+            if 'SCRIPT_NAME' in py_http:
                 # allow http and https
+                # the Host header comes from the client: percent-encode
+                # whatever does not belong in a URL
                 config['base_url'] = '%s://%s%s' % \
                                      (py_http['wsgi.url_scheme'],
-                                      py_http['HTTP_HOST'],
-                                      py_http['SCRIPT_NAME'])
+                                      tools.quote_url_host(
+                                          py_http['HTTP_HOST']),
+                                      tools.quote_url_path(
+                                          py_http['SCRIPT_NAME']))
             else:
                 config["base_url"] = ""
 
@@ -111,8 +112,10 @@ class Pyblosxom:
 
         # entryparser callback is run here first to allow other
         # plugins register what file extensions can be used
+        entry_ext = tools.get_entry_extension(config)
         data['extensions'] = tools.run_callback("entryparser",
-                                                {'txt': blosxom_entry_parser},
+                                                {entry_ext:
+                                                   blosxom_entry_parser},
                                                 mappingfunc=lambda x, y: y,
                                                 defaultfunc=lambda x: x)
 
@@ -154,7 +157,7 @@ class Pyblosxom:
         """
         self.initialize()
 
-        # buffer the input stream in a StringIO instance if dynamic
+        # buffer the input stream in a BytesIO instance if dynamic
         # rendering is used.  This is done to have a known/consistent
         # way of accessing incoming data.
         if not static:
@@ -238,7 +241,7 @@ class Pyblosxom:
             response.send_headers(sys.stdout)
         response.send_body(sys.stdout)
 
-        print response.read()
+        print(response.read())
 
         # we're done, clean up
         self.cleanup()
@@ -260,15 +263,15 @@ class Pyblosxom:
 
         config = self._request.get_configuration()
         data = self._request.get_data()
-        print "Performing static rendering."
+        print("Performing static rendering.")
         if incremental:
-            print "Incremental is set."
+            print("Incremental is set.")
 
         static_dir = config.get("static_dir", "")
         data_dir = config["datadir"]
 
         if not static_dir:
-            print "Error: You must set static_dir in your config file."
+            print("Error: You must set static_dir in your config file.")
             return 0
 
         flavours = config.get("static_flavours", ["html"])
@@ -289,7 +292,7 @@ class Pyblosxom:
         for mem in listing:
             # skip the ones that have bad extensions
             ext = mem[mem.rfind(".") + 1:]
-            if not ext in data["extensions"].keys():
+            if not ext in list(data["extensions"].keys()):
                 continue
 
             # grab the mtime of the entry file
@@ -339,10 +342,10 @@ class Pyblosxom:
                 for f in flavours:
                     render_me.append((mem + "." + f, ""))
 
-        print "rendering %d entries." % len(render_me)
+        print("rendering %d entries." % len(render_me))
 
         # handle categories
-        categories = categories.keys()
+        categories = list(categories.keys())
         categories.sort()
 
         # if they have stuff in their root category, it'll add a "/"
@@ -351,7 +354,7 @@ class Pyblosxom:
         if "/" in categories:
             categories.remove("/")
 
-        print "rendering %d category indexes." % len(categories)
+        print("rendering %d category indexes." % len(categories))
 
         for mem in categories:
             mem = os.path.normpath(mem + "/index.")
@@ -359,12 +362,12 @@ class Pyblosxom:
                 render_me.append((mem + f, ""))
 
         # now we handle dates
-        dates = dates.keys()
+        dates = list(dates.keys())
         dates.sort()
 
         dates = ["/" + d for d in dates]
 
-        print "rendering %d date indexes." % len(dates)
+        print("rendering %d date indexes." % len(dates))
 
         for mem in dates:
             mem = os.path.normpath(mem + "/index.")
@@ -373,7 +376,7 @@ class Pyblosxom:
 
         # now we handle arbitrary urls
         additional_stuff = config.get("static_urls", [])
-        print "rendering %d arbitrary urls." % len(additional_stuff)
+        print("rendering %d arbitrary urls." % len(additional_stuff))
 
         for mem in additional_stuff:
             if mem.find("?") != -1:
@@ -388,7 +391,7 @@ class Pyblosxom:
         # now we pass the complete render list to all the plugins via
         # cb_staticrender_filelist and they can add to the filelist
         # any (url, query) tuples they want rendered.
-        print "(before) building %s files." % len(render_me)
+        print("(before) building %s files." % len(render_me))
         tools.run_callback("staticrender_filelist",
                            {'request': self._request,
                             'filelist': render_me,
@@ -397,11 +400,11 @@ class Pyblosxom:
 
         render_me = sorted(set(render_me))
 
-        print "building %s files." % len(render_me)
+        print("building %s files." % len(render_me))
 
         for url, q in render_me:
             url = url.replace(os.sep, "/")
-            print "rendering '%s' ..." % url
+            print("rendering '%s' ..." % url)
 
             tools.render_url_statically(dict(config), url, q)
 
@@ -459,14 +462,23 @@ class PyblosxomWSGIApp:
             p.run()
 
             response = p.get_response()
+            response.seek(0)
+            body = response.read().encode(
+                self.config.get("blog_encoding", "utf-8"))
 
         except Exception:
-            ch = crashhandling.CrashHandler(True, env)
+            # the client gets a plain error page; the details go to
+            # wsgi.errors.  this must work with a broken config, too.
+            ch = crashhandling.CrashHandler(
+                True, env,
+                show_details=crashhandling.details_wanted(self.config))
             response = ch.handle_by_response(*sys.exc_info())
+            response.seek(0)
+            body = response.read().encode("utf-8")
 
         start_response(response.status, list(response.headers.items()))
-        response.seek(0)
-        return response.read()
+
+        return body
 
     def __call__(self, env, start_response):
         return [self.run_pyblosxom(env, start_response)]
@@ -566,7 +578,7 @@ class Request(object):
         # this holds the input stream.  initialized for dynamic
         # rendering in Pyblosxom.run.  for static rendering there is
         # no input stream.
-        self._in = StringIO()
+        self._in = BytesIO()
 
         # copy methods to the Request object.
         self.read = self._in.read
@@ -575,7 +587,7 @@ class Request(object):
         self.seek = self._in.seek
         self.tell = self._in.tell
 
-        # this holds the FieldStorage instance.
+        # this holds the Form instance.
         # initialized when request.get_form is called the first time
         self._form = None
 
@@ -586,7 +598,7 @@ class Request(object):
 
     def __iter__(self):
         """
-        Can't copy the __iter__ method over from the StringIO instance
+        Can't copy the __iter__ method over from the BytesIO instance
         cause iter looks for the method in the class instead of the
         instance.
 
@@ -596,7 +608,7 @@ class Request(object):
 
     def buffer_input_stream(self):
         """
-        Buffer the input stream in a StringIO instance.  This is done
+        Buffer the input stream in a BytesIO instance.  This is done
         to have a known/consistent way of accessing incoming data.
         For example the input stream passed by mod_python does not
         offer the same functionality as ``sys.stdin``.
@@ -637,9 +649,7 @@ class Request(object):
     getResponse = tools.deprecated_function(get_response)
 
     def _getform(self):
-        form = cgi.FieldStorage(fp=self._in,
-                                environ=self._http,
-                                keep_blank_values=0)
+        form = parse_form(self._in, self._http, keep_blank_values=False)
         # rewind the input buffer
         self._in.seek(0)
         return form
@@ -649,7 +659,9 @@ class Request(object):
         ``form`` instance is created only when requested to prevent
         overhead and unnecessary consumption of the input stream.
 
-        :returns: a ``cgi.FieldStorage`` instance.
+        :returns: a :class:`Pyblosxom.forms.Form` instance.  It can
+            be used like the ``cgi.FieldStorage`` instance that this
+            method returned in the past.
         """
         if self._form is None:
             self._form = self._getform()
@@ -725,7 +737,7 @@ class Request(object):
         if name == "http":
             return self._http
 
-        raise AttributeError, name
+        raise AttributeError(name)
 
     def __repr__(self):
         return "Request"
@@ -760,7 +772,7 @@ class Response(object):
 
     def __iter__(self):
         """Can't copy the ``__iter__`` method over from the
-        ``StringIO`` instance because iter looks for the method in the
+        ``BytesIO`` instance because iter looks for the method in the
         class instead of the instance.
 
         See
@@ -805,7 +817,7 @@ class Response(object):
         """
         key = key.strip()
         if key.find(' ') != -1 or key.find(':') != -1:
-            raise ValueError, 'There should be no spaces in header keys'
+            raise ValueError('There should be no spaces in header keys')
         value = value.strip()
         if key.lower() == "status":
             self.setStatus(str(value))
@@ -833,7 +845,7 @@ class Response(object):
         """
         out.write("Status: %s\n" % self.status)
         out.write('\n'.join(['%s: %s' % (hkey, self.headers[hkey])
-                             for hkey in self.headers.keys()]))
+                             for hkey in list(self.headers.keys())]))
         out.write('\n\n')
         self._headers_sent = True
 
@@ -859,13 +871,9 @@ def run_pyblosxom():
     """Executes Pyblosxom either as a commandline script or CGI
     script.
     """
-    from config import py as cfg
-
-    env = {}
-
     # if there's no REQUEST_METHOD, then this is being run on the
     # command line and we should execute the command_line_handler.
-    if not "REQUEST_METHOD" in os.environ:
+    if "REQUEST_METHOD" not in os.environ:
         from Pyblosxom.commandline import command_line_handler
 
         if len(sys.argv) <= 1:
@@ -873,46 +881,11 @@ def run_pyblosxom():
 
         sys.exit(command_line_handler("pyblosxom.cgi", sys.argv))
 
-    # names taken from wsgi instead of inventing something new
-    env['wsgi.input'] = sys.stdin
-    env['wsgi.errors'] = sys.stderr
+    # wsgiref is part of the standard library, so the CGI request
+    # always goes through the WSGI application.  CGIHandler reads the
+    # request body from sys.stdin.buffer and writes the status line,
+    # the headers and the body to sys.stdout.buffer as bytes, so the
+    # output does not depend on the locale's encoding.
+    from wsgiref.handlers import CGIHandler
 
-    # figure out what the protocol is for the wsgi.url_scheme
-    # property.  we look at the base_url first and if there's nothing
-    # set there, we look at environ.
-    if 'base_url' in cfg:
-        env['wsgi.url_scheme'] = cfg['base_url'][:cfg['base_url'].find("://")]
-
-    else:
-        if os.environ.get("HTTPS", "off") in ("on", "1"):
-            env["wsgi.url_scheme"] = "https"
-
-        else:
-            env['wsgi.url_scheme'] = "http"
-
-    try:
-        # try running as a WSGI-CGI
-        from wsgiref.handlers import CGIHandler
-
-        CGIHandler().run(PyblosxomWSGIApp())
-
-    except ImportError:
-        # run as a regular CGI
-
-        if os.environ.get("HTTPS") in ("yes", "on", "1"):
-            env['wsgi.url_scheme'] = "https"
-
-        for mem in ["HTTP_HOST", "HTTP_USER_AGENT", "HTTP_REFERER",
-                    "PATH_INFO", "QUERY_STRING", "REMOTE_ADDR",
-                    "REQUEST_METHOD", "REQUEST_URI", "SCRIPT_NAME",
-                    "HTTP_IF_NONE_MATCH", "HTTP_IF_MODIFIED_SINCE",
-                    "HTTP_COOKIE", "CONTENT_LENGTH", "CONTENT_TYPE",
-                    "HTTP_ACCEPT", "HTTP_ACCEPT_ENCODING"]:
-            env[mem] = os.environ.get(mem, "")
-
-        p = Pyblosxom(dict(cfg), env)
-
-        p.run()
-        response = p.get_response()
-        response.send_headers(sys.stdout)
-        response.send_body(sys.stdout)
+    CGIHandler().run(PyblosxomWSGIApp())
