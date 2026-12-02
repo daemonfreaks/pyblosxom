@@ -70,6 +70,7 @@ import os
 import mimetypes
 import sys
 
+from Pyblosxom import tools
 from Pyblosxom.renderers import base
 
 TRIGGER = "/flavourfiles/"
@@ -165,13 +166,14 @@ def cb_handle(args):
     filepath = "/".join(filepath[1:])
 
     root = config.get("flavourdir", config["datadir"])
-    root = os.path.join(root, flavour + ".flav")
-    filepath = os.path.join(root, filepath)
-
-    filepath = os.path.normpath(filepath)
-    if not filepath.startswith(root) or not os.path.exists(filepath):
+    root = tools.safe_join(root, flavour + ".flav")
+    if root is not None:
+        filepath = tools.safe_join(root, filepath)
+    if root is None or filepath is None or not os.path.isfile(filepath):
         rend.render_404()
         return
+
+    filepath = os.path.normpath(filepath)
 
     rend.set_filepath(filepath)
     rend.render()

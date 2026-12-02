@@ -679,6 +679,63 @@ def get_entry_extension(config):
     return "txt"
 
 
+def is_within(root, path):
+    """
+    Checks whether ``path`` is ``root`` itself or lies below it.
+
+    Both paths are normalized first, so ``..`` and repeated separators
+    are taken into account.  Symbolic links are not resolved: this is
+    a check on the names, not on where the file system leads.
+
+    :param root: the directory that ``path`` has to stay in
+    :param path: the path to check
+
+    :returns: ``True`` if ``path`` is inside ``root``, ``False``
+              otherwise
+    """
+    root = os.path.normcase(os.path.normpath(os.path.abspath(root)))
+    path = os.path.normcase(os.path.normpath(os.path.abspath(path)))
+    if path == root:
+        return True
+    if not root.endswith(os.sep):
+        root = root + os.sep
+    return path.startswith(root)
+
+
+def safe_join(root, relpath):
+    """
+    Joins a path that came from a request (for example from
+    ``PATH_INFO``) onto ``root``, refusing anything that could name a
+    file outside of ``root``.
+
+    The path is refused if it contains a NUL character, if any of its
+    segments (split on ``/`` and on ``\\``) is ``..``, if it is
+    absolute, or if the joined path does not lie below ``root``.
+
+    ``..`` segments are refused outright instead of being collapsed:
+    the operating system resolves ``..`` after following a symbolic
+    link, so collapsing them by name could still lead outside of
+    ``root``.  Symbolic links that are inside ``root`` are followed
+    as usual; whoever controls ``root`` decides where they lead.
+
+    :param root: the directory the result has to stay in
+    :param relpath: the path relative to ``root``
+
+    :returns: the joined path (as ``os.path.join`` builds it), or
+              ``None`` if the path is refused
+    """
+    if "\0" in relpath:
+        return None
+    if ".." in re.split(r"[/\\]", relpath):
+        return None
+    if os.path.isabs(relpath):
+        return None
+    path = os.path.join(root, relpath)
+    if not is_within(root, path):
+        return None
+    return path
+
+
 def what_ext(extensions, filepath):
     """
     Takes in a filepath and a list of extensions and tries them all
