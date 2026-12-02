@@ -211,6 +211,49 @@ class TestCGI(UnitTestBase):
         text = body.decode("utf-8")
         self.assertIn(JAPANESE * 2, text)
 
+    def test_non_ascii_path_info(self):
+        # the web server passes PATH_INFO on as the bytes of the
+        # percent-decoded path, which browsers encode as UTF-8
+        if os.name != "posix":
+            self.skipTest("the environment holds bytes on POSIX only")
+        try:
+            os.makedirs(os.path.join(self.blogdir, "entries", "日記"))
+        except UnicodeEncodeError:
+            self.skipTest("the file system cannot hold Japanese names")
+        self.write_entry(os.path.join("日記", "日本語.txt"),
+                         "%s\n<p>Diary text</p>\n" % JAPANESE)
+        # the script reads the names in the datadir as UTF-8, whatever
+        # the locale
+        utf8 = {"PYTHONUTF8": "1"}
+
+        status, headers, body = self.parse_response(self.run_cgi(
+            path_info="/日記/日本語.html".encode("utf-8"),
+            extra_env=utf8))
+        self.assertEqual(status, "200 OK")
+        text = body.decode("utf-8")
+        self.assertIn("Diary text", text)
+        self.assertIn(JAPANESE, text)
+        self.assertIn(": &#x2F;日記&#x2F;日本語.html</title>", text)
+        self.assertIn('href="http://localhost/blog/pyblosxom.cgi/'
+                      '%E6%97%A5%E8%A8%98/%E6%97%A5%E6%9C%AC%E8%AA%9E.html"',
+                      text)
+
+        status, headers, body = self.parse_response(self.run_cgi(
+            path_info="/日記/".encode("utf-8"), extra_env=utf8))
+        self.assertEqual(status, "200 OK")
+        self.assertIn("Diary text", body.decode("utf-8"))
+
+        # bytes that are not UTF-8, among them overlong encodings of
+        # "." and "/"
+        for path_info in (b"/\xff\xfe.html", b"/\xe6\x97.html",
+                          b"/\xc0\xae\xc0\xae/\xc0\xae\xc0\xae/config.py",
+                          b"/\xc0\xae\xc0\xae\xc0\xafentries"):
+            status, headers, body = self.parse_response(self.run_cgi(
+                path_info=path_info, extra_env=utf8))
+            self.assertEqual(status, "404 Not Found", path_info)
+            self.assertNotIn(b"Traceback", self.stderr)
+            self.assertNotIn(b"Diary text", body)
+
     def test_https_base_url(self):
         # base_url isn't set in the config, so the links are built
         # from the scheme of the request

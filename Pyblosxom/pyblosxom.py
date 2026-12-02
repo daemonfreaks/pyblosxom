@@ -430,6 +430,37 @@ class Pyblosxom:
 Pyblosxom = Pyblosxom
 
 
+# The keys of the WSGI environment that hold a decoded part of the
+# request path.
+WSGI_PATH_KEYS = ("SCRIPT_NAME", "PATH_INFO")
+
+
+def decode_wsgi_path(value):
+    """Turns a path from the WSGI environment into text.
+
+    WSGI (PEP 3333) passes the path as a string in which each character
+    stands for one byte (decoded as latin-1); wsgiref's CGIHandler
+    makes the same out of a CGI environment.  Browsers send the path
+    as UTF-8, whatever the encoding of the page, so this decodes the
+    bytes as UTF-8.  A value that is not latin-1 bytes (the server
+    already passed text) or whose bytes are not UTF-8 is returned as
+    it is.
+
+    >>> decode_wsgi_path("/\\xe6\\x97\\xa5\\xe8\\xa8\\x98/a.html")
+    '/日記/a.html'
+    >>> decode_wsgi_path("/日記/a.html")
+    '/日記/a.html'
+    >>> decode_wsgi_path("/\\xff.html") == "/\\xff.html"
+    True
+    """
+    if not isinstance(value, str) or value.isascii():
+        return value
+    try:
+        return value.encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return value
+
+
 class PyblosxomWSGIApp:
     """This class is the WSGI application for Pyblosxom.
     """
@@ -472,6 +503,12 @@ class PyblosxomWSGIApp:
             # missing.
             if "PATH_INFO" not in env:
                 env["PATH_INFO"] = ""
+
+            # do this before anything looks at the paths, so that the
+            # checks and the code after them see the same text
+            for key in WSGI_PATH_KEYS:
+                if key in env:
+                    env[key] = decode_wsgi_path(env[key])
 
             p = Pyblosxom(dict(self.config), env)
             p.run()
