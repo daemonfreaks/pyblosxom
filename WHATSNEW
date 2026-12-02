@@ -1,8 +1,244 @@
-===================
- What's new in 1.5
-===================
+=========================
+ What's new in Pyblosxom
+=========================
 
 .. _whatsnew:
+
+What's new in 2.0.0 (not released yet)
+======================================
+
+This is the first release for Python 3 and the first release of this
+fork (https://github.com/daemonfreaks/pyblosxom); the original
+project is archived.  Pyblosxom 1.5.4 is the last release for
+Python 2.
+
+Pertinent to users:
+-------------------
+
+1. Python 3.11 or later is required.  Python 2 is no longer
+   supported.  Your ``config.py`` is Python code, so it must be valid
+   Python 3, and so must any plugins of your own or from elsewhere.
+
+2. Pyblosxom is installed from GitHub with pip, preferably into a
+   virtual environment::
+
+       pip install 'git+https://github.com/daemonfreaks/pyblosxom.git@master'
+
+   There is no release of this fork on PyPI; ``pip install pyblosxom``
+   gets the old 1.5.3.  ``setup.py`` and ``bin/pyblosxom-cmd`` are
+   gone: the package is described in ``pyproject.toml``, and
+   ``pyblosxom-cmd`` is still installed as a command.  See ``INSTALL``.
+
+3. CGI: the ``pyblosxom.cgi`` of a 1.5 blog does not run on
+   Python 3.  Create a new blog with ``pyblosxom-cmd create`` and
+   copy its ``pyblosxom.cgi``, or change the first line of yours to
+   ``#!/usr/bin/env python3`` and ``cfg.has_key("codebase")`` to
+   ``"codebase" in cfg``.  ``pyblosxom-cmd create`` now makes
+   ``pyblosxom.cgi`` executable, and running it from a shell to test
+   the installation works again.
+
+4. When an error that Pyblosxom does not handle happens, visitors get
+   a plain "500 Internal Server Error" page.  It no longer shows a
+   traceback, the configuration or the environment.  The traceback
+   and the method, path and query string of the request go to the web
+   server's error log (``wsgi.errors``, or ``sys.stderr``); request
+   headers and other environment variables are not logged.  The new
+   ``show_crash_details`` setting puts the traceback on the page while
+   you set up a blog; do not leave it on for a public blog.
+
+5. Template variables whose values come from the request (``pi_bl``,
+   ``pi_yr``, ``pi_mo``, ``pi_da``, ``url``, ``flavour``,
+   ``path_info`` and ``root_datadir``) are now HTML-escaped when a
+   template uses them as they are (``$(pi_bl)``).  ``$(escape(pi_bl))``
+   and ``$(urlencode(pi_bl))`` get the value as it is, so they are not
+   escaped twice.  ``url``, and ``base_url`` when it is built from the
+   request, are percent-encoded where the path has characters that do
+   not belong in a URL.  This also applies to flavours you copied and
+   changed.  If one of your templates puts such a variable into a
+   script, a style sheet or an attribute value without quotes, change
+   it.  See "Template variables" in the flavours documentation.
+
+6. Request paths and flavour names are checked more strictly:
+
+   * a request path with a ``..`` segment ends in a 404 (symbolic
+     links inside the datadir are still followed);
+   * a flavour name must be a plain name, not a path; otherwise the
+     request ends in a "flavour error" 404, or the plugins that build
+     links (pycategories, tags, yeararchives, readmore) use the
+     default flavour;
+   * a flavour needs at least the ``content_type`` and ``story``
+     templates; requests for a flavour without them end in a
+     "flavour error" 404.
+
+7. Non-ASCII (for example Japanese) category and entry names in the
+   URL work under WSGI and CGI.  They used to end in a 404.
+
+8. Entry files are read in ``blog_encoding`` (default ``utf-8``)
+   instead of the encoding of the locale the server runs in.  An entry
+   file with bytes that are not valid in that encoding is shown with
+   replacement characters and a warning in the log, instead of
+   breaking every page that lists it.
+
+9. The ``entryext`` setting sets the extension of entry files.  It
+   defaults to ``"txt"``, so existing blogs need no change; a value
+   with a leading dot (``".blx"``) works too.
+
+10. If ``base_url`` is not set and a request has no ``Host`` header,
+    ``base_url`` is built from ``SERVER_NAME`` and ``SERVER_PORT``
+    instead of failing.  ``flav`` given more than once in the query
+    string uses the first value instead of failing.
+
+11. ``rfc822date`` (used in RSS feeds) always uses English day and
+    month names, whatever the locale.  Rendering no longer changes the
+    locale of the process.
+
+12. comments plugin:
+
+    * Comment bodies may use only a small set of tags, without
+      attributes, plus links; links must be ``http``, ``https`` or
+      ``mailto`` URLs (relative URLs are allowed in the body).  The
+      URL field takes ``http``, ``https`` and ``mailto`` URLs only.
+      Images in comments are shown as links to the image.  See "What
+      commenters can write" in the plugin documentation.
+    * Form fields other than the documented ones are no longer stored
+      with a comment, unless you list them in the new
+      ``comment_extra_fields`` setting.  They are still passed to
+      ``comment_reject`` callbacks.
+    * All ``$cmt_*`` variables are already escaped (``$cmt_description``
+      and ``$cmt_optionally_linked_author`` are safe HTML).  If your
+      comment templates escape them again, for example with
+      ``$(escape(cmt_author))``, the text shows escaped twice: remove
+      the extra escaping.
+    * Comments stored by older versions are cleaned up the same way
+      when they are shown, so no files need to be changed.
+    * ``comment_nofollow`` is applied when comments are shown instead
+      of being stored with them, so it covers older comments too, and
+      it also applies to ``$cmt_optionally_linked_author``.
+
+13. pages plugin: a page is a file directly in ``pagesdir``; only the
+    last part of the path after the trigger names it.
+
+14. pycalendar plugin: links use month numbers (``/2026/09``) rather
+    than month names, which depend on the locale and could give
+    broken links.  If you render statically with only month names
+    (``static_monthnames`` on and ``static_monthnumbers`` off), turn
+    on ``static_monthnumbers``.
+
+15. tags plugin: the tags index is stored as JSON instead of with
+    pickle.  Run ``pyblosxom-cmd buildtags`` once after upgrading.
+
+16. paginate plugin: repaired for Python 3.
+
+17. The trackback and xmlrpc_pingback plugins are removed.  Take them
+    out of ``load_plugins``.
+
+18. Not carried over from 1.5.4 yet: the newslists plugin, the
+    readmore fix for a breakpoint that a markup plugin wrapped in
+    tags, and the comments fix for posting with AJAX.  The other
+    changes in 1.5.4 are included.
+
+19. Many other fixes for Python 3 in the core and the plugins
+    (static rendering with ``--incremental``, the markdown parser,
+    conditionalhttp, disqus links use ``https``, and more).
+
+Pertinent to plugin and flavour authors:
+----------------------------------------
+
+1. Plugins must be Python 3 code.  Plugins that build links or markup
+   from the request, from configuration values or from user input
+   must escape the values themselves (``Pyblosxom.tools.escape_text``,
+   ``Pyblosxom.tools.urlencode_text``).  Filters that plugins add get
+   values as they are and have to escape what they return.
+
+2. ``Request.get_form()`` returns a ``Pyblosxom.forms.Form`` instead
+   of a ``cgi.FieldStorage``; the ``cgi`` module is gone from Python
+   3.13.  ``Form`` supports what Pyblosxom and the bundled plugins use:
+   ``form["name"].value``, ``"name" in form``, ``keys()``,
+   ``getvalue()``, ``getfirst()``, ``getlist()``, ``form.list`` and
+   uploaded files (``filename``, ``type``, ``value`` as bytes,
+   ``file``).  Differences: a repeated name gives a list, so use
+   ``getfirst()`` where you expect one value; field names keep their
+   order; a POST body that is not form data gives the fields of the
+   query string; without ``QUERY_STRING`` there are no fields; more
+   than 1000 fields raise ``ValueError``; rarely used parts of the
+   ``cgi.FieldStorage`` interface are not provided.
+
+3. New helpers in ``Pyblosxom.tools``: ``safe_join()`` and
+   ``is_within()`` to keep paths built from the request inside a
+   directory, ``read_entry_lines()`` for entry parser plugins (reads
+   in ``blog_encoding`` and tolerates bad bytes; the rst and markdown
+   parsers use it), ``get_entry_extension()`` for the ``entryext``
+   setting, and ``quote_url_path()``.
+
+4. The response is written as text and encoded with
+   ``blog_encoding`` when it is sent.  ``PATH_INFO`` and
+   ``SCRIPT_NAME`` are decoded as UTF-8 before the request is built,
+   so plugins see the same text as the rest of Pyblosxom.
+
+5. The flavour lookup leaves out template files that are not regular
+   files or cannot be read as text, and logs them.
+
+6. comments plugin: ``write_comment()`` only writes fields with valid XML names and only inside
+   ``comment_dir``.
+
+Pertinent to developers:
+------------------------
+
+1. The tests run with pytest (``pip install pytest``, then
+   ``pytest``) instead of nose, and run with GitHub Actions on Python
+   3.11 to 3.14, also under the ``ja_JP.UTF-8`` locale.  Travis CI is
+   no longer used.  See ``docs/dev_testing.rst``.
+
+2. The packaging metadata is in ``pyproject.toml`` (setuptools).
+   Build with ``python -m build``.  ``pyblosxom-cmd`` is an entry
+   point calling ``Pyblosxom.commandline.main()``.
+
+3. ``run_pyblosxom()`` always goes through
+   ``wsgiref.handlers.CGIHandler``; the fallback for a missing
+   ``wsgiref`` is gone.
+
+4. The release process is in ``docs/dev_release.rst``.
+
+
+What's new in 1.5.4 (December 2026)
+===================================
+
+This is the last release for Python 2 (2.6 and 2.7).  It collects the
+changes made on the master branch since 1.5.3 and gets no further
+fixes, security fixes included.  Development continues for Python 3.
+
+Pertinent to users:
+-------------------
+
+1. Added the newslists plugin: news listings for chosen categories on
+   a landing page, with dates taken from the file names.
+
+2. paginate: works with static rendering, and has links to the first
+   and the last page.
+
+3. tags: added the ``$(feed_tags)`` variable and the
+   ``tags_feed_item`` template for putting tags into feeds as
+   categories.
+
+4. readmore: uses the current flavour for the link, and copes with a
+   breakpoint that a markup plugin wrapped in tags.
+
+5. comments: fixed posting comments with AJAX.
+
+6. conditionalhttp: the ``If-Modified-Since`` check is more robust.
+
+7. Added documentation for deploying with gunicorn and with gunicorn
+   behind nginx.
+
+Pertinent to developers:
+------------------------
+
+1. The ``blosxom_*`` handlers moved from ``Pyblosxom/pyblosxom.py``
+   to ``Pyblosxom/blosxom.py``.
+
+2. Code cleanup (PEP 8), doctest fixes for Python 2.7, and tests run
+   on Travis CI for Python 2.6 and 2.7.
+
 
 What's new in 1.5.3 (July 2013)
 ===================================
