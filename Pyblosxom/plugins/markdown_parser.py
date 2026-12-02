@@ -85,7 +85,7 @@ def cb_preformat(args):
 
 
 def parse(story, request):
-    body = md.convert(story.decode("utf-8")).encode("utf-8")
+    body = md.convert(story)
     md.reset()
     return body
 

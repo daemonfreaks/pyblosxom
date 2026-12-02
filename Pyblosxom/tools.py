@@ -11,6 +11,7 @@
 """
 
 import html
+import io
 from html.parser import HTMLParser
 import re
 import os
@@ -1362,14 +1363,29 @@ def read_entry_lines(filename, request):
     :returns: the list of lines, with their line endings
     """
     encoding = request.get_configuration().get("blog_encoding", "utf-8")
-    with open(filename, "r", encoding=encoding) as f:
-        try:
+    try:
+        with open(filename, "r", encoding=encoding) as f:
             return f.readlines()
-        except UnicodeDecodeError:
-            pass
+    except UnicodeError:
+        pass
 
-    with open(filename, "r", encoding=encoding, errors="replace") as f:
-        lines = f.readlines()
+    with open(filename, "rb") as f:
+        data = f.read()
+    try:
+        text = data.decode(encoding, "replace")
+    except UnicodeError:
+        # some codecs refuse the data as a whole (UTF-16 and UTF-32
+        # want a byte order mark, for example)
+        text = data.decode("ascii", "replace")
+    # the page is sent in the blog encoding, so the replacement
+    # character has to be one that it can hold
+    try:
+        "\ufffd".encode(encoding)
+    except UnicodeError:
+        text = text.replace("\ufffd", "?")
+    # split into lines the way reading a text file does
+    lines = io.StringIO(text, newline=None).readlines()
+
     try:
         get_logger().warning(
             "entry file %s is not valid %s text; read with "

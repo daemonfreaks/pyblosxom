@@ -104,6 +104,34 @@ class Testentryparser(UnitTestBase):
         self.eq_(entry_dict["title"], "T\u00e9st")
         self.eq_(get_logger.call_count, 0)
 
+    def test_replacement_fits_the_blog_encoding(self):
+        # euc_jp has no replacement character; the page is sent in the
+        # blog encoding, so the entry has to be encodable in it
+        req = self.build_request(cfg={"blog_encoding": "euc_jp"})
+        filename = self._write_bytes(
+            req, "\u65e5\u8a18".encode("euc_jp") + b" \xff\n<p>ok</p>\n")
+        with mock.patch.object(tools, "get_logger"):
+            entry_dict = blosxom_entry_parser(filename, req)
+        self.eq_(entry_dict["title"], "\u65e5\u8a18 ?")
+        entry_dict["title"].encode("euc_jp")
+
+    def test_codec_that_refuses_the_file(self):
+        # odd length, and no byte order mark
+        for encoding in ("utf-16", "utf-32"):
+            req = self.build_request(cfg={"blog_encoding": encoding})
+            filename = self._write_bytes(req, b"Bad\n<p>ok</p>\n\xff")
+            with mock.patch.object(tools, "get_logger"):
+                entry_dict = blosxom_entry_parser(filename, req)
+            self.assertIn("title", entry_dict, encoding)
+
+    def test_line_endings_of_a_damaged_file(self):
+        req = self.build_request()
+        filename = self._write_bytes(req, b"Bad \xff\r\n<p>a</p>\r\n<p>b</p>")
+        with mock.patch.object(tools, "get_logger"):
+            entry_dict = blosxom_entry_parser(filename, req)
+        self.cmpdict({"title": "Bad \ufffd", "body": "<p>a</p>\n<p>b</p>"},
+                     entry_dict)
+
     def test_blog_encoding_is_used(self):
         req = self.build_request(cfg={"blog_encoding": "latin-1"})
         filename = self._write_bytes(req, b"T\xe9st\n<p>ok</p>\n")
