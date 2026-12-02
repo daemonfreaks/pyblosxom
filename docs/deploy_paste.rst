@@ -25,13 +25,9 @@ You'll need:
 
 * Python Paste which can be found at http://pythonpaste.org/
 
-  If you have ``pip``, then do::
+  Install it into your virtual environment with ``pip``::
 
      pip install pastescript
-
-  Or if you have ``easy_install``, then do::
-
-     easy_install pastescript
 
 
 Deployment for testing

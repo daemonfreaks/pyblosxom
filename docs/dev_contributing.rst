@@ -11,7 +11,7 @@ PyBlosxom.
 How to clone the project
 ========================
 
-`PyBlosxom is on GitHub <https://github.com/pyblosxom/pyblosxom>`_.
+`PyBlosxom is on GitHub <https://github.com/daemonfreaks/pyblosxom>`_.
 
 
 If you have a GitHub account [Recommended]
@@ -20,7 +20,7 @@ If you have a GitHub account [Recommended]
 This is the ideal way to contribute because GitHub makes things simple
 and convenient .
 
-Go to the project page (https://github.com/pyblosxom/pyblosxom) and click on
+Go to the project page (https://github.com/daemonfreaks/pyblosxom) and click on
 "Fork" at the top right on the screen. GitHub will create a copy of the 
 PyBlosxom repository in your account for you to work on.
 
@@ -37,7 +37,7 @@ If you don't have a GitHub account
 
 Clone the project using git::
 
-    git clone https://github.com/pyblosxom/pyblosxom.git
+    git clone https://github.com/daemonfreaks/pyblosxom.git
 
 Set ``user.name`` and ``user.email`` git configuration::
 
@@ -54,8 +54,8 @@ where ``NAME_OF_PATCH_FILE`` is a nice name that's short and
 descriptive of what the patch holds and master should be replaced with your 
 branch name
 
-Then attach that ``.patch`` file and send it to pyblosxom-devel
-mailing list.
+Then attach that ``.patch`` file to an issue in the `issue tracker
+<https://github.com/daemonfreaks/pyblosxom/issues>`_.
 
 
 Code conventions

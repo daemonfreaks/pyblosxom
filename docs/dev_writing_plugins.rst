@@ -14,9 +14,8 @@ This chapter covers a bunch of useful things to know when writing
 Pyblosxom plugins.  This chapter, moreso than the rest of this manual,
 is very much a work in progress.
 
-If you need help with plugin development, sign up on the devel mailing
-list and/or join us on ``#pyblosxom`` on ``irc.freenode.net``.  More
-details in :ref:`project-details-and-contact`.
+If you need help with plugin development, ask in the `issue tracker
+<https://github.com/daemonfreaks/pyblosxom/issues>`_.
 
 FIXME - this needs more work
 
@@ -59,7 +58,7 @@ in detail:
 3. how to configure it
 4. the license the plugin is distributed under
 5. and any copyright information you have
-6. any notes about requirements (e.g. "Requires Python 2.3 or greater")
+6. any notes about requirements (e.g. "Requires Python 3.11 or greater")
 
 For example, this is at the top of Will's wbgpager plugin::
 
@@ -191,7 +190,7 @@ script or the ``pyblosxom-cmd`` script::
 
 or::
 
-    $ ./pyblcmd_dev.sh test --config ./newblog/
+    $ pyblosxom-cmd test --config ./newblog/
     pyblosxom-cmd version 1.5 dev
     Adding ./newblog/ to sys.path....
     Trying to import the config module....
@@ -226,11 +225,11 @@ pycategories)::
     def verify_installation(request):
         config = request.get_configuration()
 
-        if not config.has_key("category_flavour"):
-            print "missing optional config property 'category_flavour' "
-            print "which allows you to specify the flavour for the category "
-            print "link.  refer to pycategory plugin documentation for more "
-            print "details."
+        if "category_flavour" not in config:
+            print("missing optional config property 'category_flavour' ")
+            print("which allows you to specify the flavour for the category ")
+            print("link.  refer to pycategory plugin documentation for more ")
+            print("details.")
         return 1
 
 
@@ -257,11 +256,11 @@ plugin::
     def verify_installation(request):
         config = request.get_configuration()
         if config.get("num_entries", 0) == 0:
-            print "missing config property 'num_entries'.  wbgpager won't do "
-            print "anything without num_entries set.  either set num_entries "
-            print "to a positive integer, or disable the wbgpager plugin."
-            print "see the documentation at the top of the wbgpager plugin "
-            print "code file for more details."
+            print("missing config property 'num_entries'.  wbgpager won't do ")
+            print("anything without num_entries set.  either set num_entries ")
+            print("to a positive integer, or disable the wbgpager plugin.")
+            print("see the documentation at the top of the wbgpager plugin ")
+            print("code file for more details.")
             return 0
 
         return 1
@@ -285,7 +284,7 @@ example::
         try:
             pass
             # ...
-        except ValueError, e:
+        except ValueError as e:
             logger.error(e)
 
 
@@ -302,7 +301,7 @@ in the data dict of the Request object.  For example::
         request = args["request"]
         data = request.get_data()
 
-        if ((data.has_key(STATE_KEY) 
+        if ((STATE_KEY in data 
              and data[STATE_KEY]["blah"] == "blahblah")):
             pass
             # ...
@@ -485,7 +484,7 @@ To write a new command, you must:
 For example, this adds a command to print command line arguments::
 
     def printargs(command, argv):
-        print argv
+        print(argv)
         return 0
 
     def cb_commandline(args):
@@ -495,8 +494,9 @@ For example, this adds a command to print command line arguments::
 
 .. Note::
 
-   The plugin must be in a directory specified by ``load_plugins`` in
-   the user's ``config.py`` file.
+   The plugin must be in a directory listed in ``plugin_dirs`` in the
+   user's ``config.py`` file and, if ``load_plugins`` is set, be named
+   there.
 
 Executing the command looks like this::
 
