@@ -67,6 +67,10 @@ The vars available with typical example values are::
     y      2-digit year   ex: '78'
     f      the flavour    ex: 'html'
 
+``base_url`` is escaped for HTML.  ``f`` is the flavour being shown if
+it is a flavour name made of letters, digits, ``_`` and ``-``, and the
+``default_flavour`` otherwise.
+
 .. Note::
 
    The ``archive_template`` variable value is formatted using Python

@@ -66,6 +66,10 @@ The vars available with typical example values are::
     y      2-digit year   ex: '78'
     f      the flavour    ex: 'html'
 
+``base_url`` is escaped for HTML.  ``f`` is the flavour being shown if
+it is a flavour name made of letters, digits, ``_`` and ``-``, and the
+``default_flavour`` otherwise.
+
 .. Note::
 
    The ``archive_template`` variable value is formatted using Python
@@ -86,7 +90,25 @@ __registrytags__ = "1.4, 1.5, core"
 from Pyblosxom import tools, entries
 from Pyblosxom.memcache import memcache_decorator
 from Pyblosxom.tools import pwrap
+import html
+import re
 import time
+
+
+# A flavour name ends up in URLs and is the name of a directory
+# ("<name>.flav"), so a flavour from the request is only used if it
+# looks like one.
+FLAVOUR_NAME_RE = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def usable_flavour(request, *candidates):
+    """Returns the first of the candidates that is a plausible flavour
+    name, or the default flavour if none is.
+    """
+    for flavour in candidates:
+        if isinstance(flavour, str) and FLAVOUR_NAME_RE.fullmatch(flavour):
+            return flavour
+    return request.get_configuration().get("default_flavour", "html")
 
 
 def verify_installation(request):
@@ -124,9 +146,10 @@ class YearArchives:
         fulldict = {}
         fulldict.update(config)
         fulldict.update(data)
+        # base_url can come from the Host header of the request
+        fulldict["base_url"] = html.escape(config.get("base_url", ""))
 
-        flavour = data.get(
-            "flavour", config.get("default_flavour", "html"))
+        flavour = usable_flavour(self._request, data.get("flavour"))
 
         template = config.get(
             'archive_template',
@@ -265,14 +288,15 @@ def cb_filelist(args):
     items.sort()
     items.reverse()
 
-    # Set and use current (or default) flavour for permalinks
-    if not flavour:
-        flavour = data.get(
-            "flavour", config.get("default_flavour", "html"))
+    # Set and use current (or default) flavour for permalinks.  Both
+    # come from the request, so they're only used if they look like a
+    # flavour name.
+    flavour = usable_flavour(request, flavour, data.get("flavour"))
 
     data["flavour"] = flavour
 
-    l = ("(%(path)s) <a href=\"" + baseurl +
+    l = ("(%(path)s) <a href=\"" +
+         html.escape(baseurl).replace("%", "%%") +
          "/%(file_path)s." + flavour + "\">%(title)s</a><br>")
     e = "<tr>\n<td valign=\"top\" align=\"left\">%s</td>\n<td>%s</td></tr>\n"
     d = ""

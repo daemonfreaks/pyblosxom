@@ -86,3 +86,36 @@ class PyCalendarTest(unittest.TestCase):
                               "http://example.com/blog/2026/11"])
         finally:
             locale.setlocale(locale.LC_TIME, old_locale)
+
+    def test_base_url_is_escaped(self):
+        import re
+        import time
+
+        datadir = self.get_datadir()
+        os.makedirs(datadir)
+        for name, date in (("sep.txt", (2026, 9, 26, 15, 0, 0, 0, 0, -1)),
+                           ("oct.txt", (2026, 10, 12, 16, 40, 0, 0, 0, -1))):
+            path = os.path.join(datadir, name)
+            with open(path, "w") as fp:
+                fp.write("title\nbody\n")
+            mtime = time.mktime(date)
+            os.utime(path, (mtime, mtime))
+
+        from Pyblosxom.pyblosxom import Request
+        entry = {"timetuple": (2026, 10, 12, 16, 40, 0, 0, 285, 0)}
+        req = Request({"datadir": datadir,
+                       "base_url": 'http://example.com/"><b>'},
+                      {},
+                      {"entry_list": [entry],
+                       "extensions": {"txt": None}})
+        pycalendar.cb_prepare({"request": req})
+
+        cal = req.get_data()["calendar"]
+        cal.generate_calendar()
+
+        self.assertNotIn("<b>", cal._cal)
+        hrefs = re.findall(r'href="([^"]*)"', cal._cal)
+        self.assertEqual(
+            sorted(hrefs),
+            ["http://example.com/&quot;&gt;&lt;b&gt;/2026/09",
+             "http://example.com/&quot;&gt;&lt;b&gt;/2026/10/12"])

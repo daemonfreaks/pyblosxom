@@ -54,5 +54,36 @@ class ReadmoreTest(PluginTest):
         readmore.cb_story(args)
         self.assertEqual(args["entry"]["body"], "no FOO")
 
+    def break_index(self, config, data):
+        config = dict({"readmore_template": "%(url)s|%(flavour)s"}, **config)
+        data = dict({"bl_type": "dir"}, **data)
+        args = {"entry": {"body": "no BREAK break",
+                          "file_path": "cat/entry"},
+                "request": Request(config, {}, data)}
+        readmore.cb_story(args)
+        return args["entry"]["body"]
+
+    def test_story_break_index_url(self):
+        self.assertEqual(
+            self.break_index({"base_url": "http://bl.og"},
+                             {"flavour": "rss"}),
+            "no http://bl.og/cat/entry.rss|rss")
+        self.assertEqual(
+            self.break_index({"base_url": "http://bl.og"}, {}),
+            "no http://bl.og/cat/entry.html|html")
+
+    def test_story_break_index_hostile_flavour(self):
+        self.assertEqual(
+            self.break_index({"base_url": "http://bl.og",
+                              "default_flavour": "xhtml"},
+                             {"flavour": '"><b>x'}),
+            "no http://bl.og/cat/entry.xhtml|xhtml")
+
+    def test_story_break_index_base_url_is_escaped(self):
+        self.assertEqual(
+            self.break_index({"base_url": 'http://bl.og/"><b>'},
+                             {"flavour": "html"}),
+            "no http://bl.og/&quot;&gt;&lt;b&gt;/cat/entry.html|html")
+
     # FIXME: write test for cb_start -- requires docutils or
     # mocking framework

@@ -66,6 +66,11 @@ Configuration
    * ``%(flavour)s``   - the flavour selected now
    * ``%(file_path)s`` - path to the story (without extension)
 
+   ``url``, ``base_url`` and ``file_path`` are escaped for HTML.
+   ``flavour`` is the flavour being shown if it is a flavour name
+   made of letters, digits, ``_`` and ``-``, and the
+   ``default_flavour`` otherwise.
+
    .. Note::
 
       This template is formatted using Python string formatting---not
@@ -132,8 +137,15 @@ __license__ = "MIT"
 __registrytags__ = "1.5, core"
 
 
+import html
 import re
 from Pyblosxom.tools import pwrap
+
+
+# A flavour name ends up in URLs and is the name of a directory
+# ("<name>.flav"), so a flavour from the request is only used if it
+# looks like one.
+FLAVOUR_NAME_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 
 READMORE_BREAKPOINT = "BREAK"
@@ -207,12 +219,15 @@ def cb_story(args):
         return
 
     # otherwise we replace the breakpoint with the template
-    base_url = config["base_url"]
-    file_path = entry["file_path"]
+    # base_url can come from the Host header of the request
+    base_url = html.escape(config["base_url"])
+    file_path = html.escape(entry["file_path"])
 
-    # Set and use current (or default) flavour for full entry
-    flavour = data.get(
-        "flavour", config.get("default_flavour", "html"))
+    # Set and use current (or default) flavour for full entry; it can
+    # come from the request
+    flavour = data.get("flavour")
+    if not (isinstance(flavour, str) and FLAVOUR_NAME_RE.fullmatch(flavour)):
+        flavour = config.get("default_flavour", "html")
 
     url = '%s/%s.%s' % (base_url, file_path, flavour)
 
