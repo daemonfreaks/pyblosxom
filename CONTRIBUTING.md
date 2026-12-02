@@ -28,6 +28,9 @@ pip install pytest
 pytest
 ```
 
+On Windows, activate the environment with `venv\Scripts\activate` instead
+of the `source` line.
+
 Run `pytest` from the root of the repository. The tests are in
 `Pyblosxom/tests`. See `docs/dev_hacking.rst` and `docs/dev_testing.rst`
 for more.
