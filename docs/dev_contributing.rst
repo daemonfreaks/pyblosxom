@@ -5,7 +5,16 @@
 ==============
 
 This covers the basics you need to know for contributing to
-PyBlosxom.
+PyBlosxom.  The short version is in `CONTRIBUTING.md
+<https://github.com/daemonfreaks/pyblosxom/blob/master/CONTRIBUTING.md>`_
+in the repository root.
+
+.. Note::
+
+   If you think you found a security vulnerability, do not report it in
+   the public issue tracker.  See `SECURITY.md
+   <https://github.com/daemonfreaks/pyblosxom/blob/master/SECURITY.md>`_
+   for how to report it privately.
 
 
 How to clone the project
@@ -71,7 +80,29 @@ Please add tests for changes you make. In general, it's best to write
 a test, verify that it fails, then fix the code which should make the
 test pass.
 
-Tests go in ``Pyblosxom/tests/``.
+Tests go in ``Pyblosxom/tests/``.  Run them with ``pytest`` from the top
+directory of the repository (see :doc:`dev_hacking`).
+
+Continuous integration runs the tests on Python 3.11 to 3.14 for every
+pull request, and it has to pass.
+
+
+Pull requests
+=============
+
+* Target the ``master`` branch.
+* Write pull requests, commit messages and issues in English.
+* Do not add runtime dependencies without discussing it in an issue
+  first.
+
+
+Licensing
+=========
+
+Pyblosxom is released under the MIT license and stays that way.  A
+contribution must be your own work, or come from a source whose license is
+compatible with MIT.  Code derived from GPL or other incompatible sources,
+or of unknown origin, cannot be accepted.
 
 
 Documentation

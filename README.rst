@@ -175,6 +175,15 @@ there are outstanding issues.  See ``docs/dev_contributing.rst`` for
 more.
 
 
+Security
+========
+
+Please do not report security vulnerabilities in the public issue
+tracker.  See `SECURITY.md
+<https://github.com/daemonfreaks/pyblosxom/blob/master/SECURITY.md>`_
+for how to report them privately.
+
+
 How to run unit tests
 =====================
 
