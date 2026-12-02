@@ -458,44 +458,6 @@ class TestCommentsOutsideCommentDir(RequestTestBase):
         self.eq_(self.files_under(self.base), before)
 
 
-class TestTrackbackOutsideDatadir(RequestTestBase):
-    def setUp(self):
-        RequestTestBase.setUp(self)
-        self.write_entry("first.txt", "First post")
-        from Pyblosxom.plugins import comments
-        self.written = []
-        # the trackback plugin hands the entry on to the comments
-        # plugin; record which entry that would be
-        comments.writeComment = (
-            lambda request, config, data, cdict, encoding:
-            self.written.append(data["entry_list"][0]["filename"]))
-        self.addCleanup(delattr, comments, "writeComment")
-
-    def trackback(self, path_info):
-        return self.render(path_info, method="POST",
-                           form={"url": "http://example.org/",
-                                 "blog_name": "Other blog"},
-                           load_plugins=["Pyblosxom.plugins.trackback"],
-                           plugin_dirs=[])
-
-    def test_trackback_to_entry(self):
-        status, body = self.trackback("/trackback/first")
-        self.assertIn("<error>0</error>", body)
-        self.eq_(self.written,
-                 [os.path.join(self.datadir, "first.txt")])
-
-    def test_trackback_outside_datadir(self):
-        secret = os.path.join(self.base, "outside", "secret")
-        for path_info in ("/trackback/../outside/secret",
-                          "/trackback/cat/../../outside/secret",
-                          "/trackback/../entries2/secret",
-                          "/trackback/" + secret,
-                          "/trackback//" + secret):
-            status, body = self.trackback(path_info)
-            self.assertIn("<error>1</error>", body, path_info)
-        self.eq_(self.written, [])
-
-
 class TestPagesOutsidePagesdir(RequestTestBase):
     def setUp(self):
         RequestTestBase.setUp(self)

@@ -12,7 +12,7 @@
 Summary
 =======
 
-Run comments and trackbacks through `Akismet <http://akismet.com/>`_
+Run comments through `Akismet <http://akismet.com/>`_
 to see whether to reject them or not.
 
 

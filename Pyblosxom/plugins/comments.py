@@ -75,7 +75,7 @@ Configuration
    directory named "comments" in your datadir.
 
 2. (optional) The comment system can notify you via e-mail when new
-   comments/trackbacks/pingbacks are posted.  If you want to enable
+   comments are posted.  If you want to enable
    this feature, create the following config.py entries:
 
       py['comment_smtp_from'] - the email address sending the notification
@@ -247,19 +247,17 @@ comments.
 Variables available::
 
    $cmt_title - the title of the comment
-   $cmt_description - the content of the comment or excerpt of the
-                      trackback/pingback, as HTML
-   $cmt_link - the URL the commenter gave, or the pingback link
-               referring to this entry
-   $cmt_author - the author of the comment or trackback
+   $cmt_description - the content of the comment, as HTML
+   $cmt_link - the URL the commenter gave
+   $cmt_author - the author of the comment
    $cmt_optionally_linked_author - the author, wrapped in an <a href> tag
                                    to their link if one was provided
    $cmt_email - the e-mail address the commenter gave
-   $cmt_pubDate - the date and time of the comment/trackback/pingback
+   $cmt_pubDate - the date and time of the comment
    $cmt_w3cdate - the same in W3C format, in UTC
    $cmt_date - the date of the comment, in UTC
    $cmt_time - the time of the comment in seconds since the epoch
-   $cmt_source - the source of the trackback
+   $cmt_source - the source of the comment, if one is stored
 
 All of these are already escaped: ``$cmt_description`` and
 ``$cmt_optionally_linked_author`` are safe HTML, and every other

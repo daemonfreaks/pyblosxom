@@ -22,7 +22,7 @@
 Summary
 =======
 
-Run comments and trackbacks through `Akismet <http://akismet.com/>`_
+Run comments through `Akismet <http://akismet.com/>`_
 to see whether to reject them or not.
 
 
@@ -160,7 +160,3 @@ def cb_comment_reject(args):
     except AkismetError:
         pwrap_error("Rejecting comment (AkismetError)")
         return (True, "Missing essential data (e.g., a UserAgent string).")
-
-
-# akismet can handle trackback spam too
-cb_trackback_reject = cb_comment_reject
