@@ -6,6 +6,34 @@
  About Pyblosxom
 =================
 
+About this fork
+===============
+
+This repository (``daemonfreaks/pyblosxom``) is an independent fork of
+the `original Pyblosxom project`_, which is archived and no longer
+developed.  The fork is not affiliated with the original developers
+and was not handed over by them.  It continues the code under the same
+MIT license so that Pyblosxom keeps working on current versions of
+Python.
+
+* Pyblosxom 1.5.3 is the last release of the original project.
+  Everything after it comes from this fork: 1.5.4, the last version
+  for Python 2, and the 2.x versions, which need Python 3.11 or later.
+* Pyblosxom 2.0 is not a drop-in replacement for 1.5.  Some plugins
+  are removed and some behaviour has changed; see ``WHATSNEW``.
+* The ``pyblosxom`` package on PyPI belongs to the original project
+  and ends at 1.5.3.  This fork is not published there; install it
+  from GitHub as described below.
+* Report bugs in the `issue tracker`_ of this repository and
+  vulnerabilities as described in ``SECURITY.rst``, not to the
+  original project.
+* The documentation for the original project is on its `old website`_.
+
+.. _original Pyblosxom project: https://github.com/pyblosxom/pyblosxom
+.. _issue tracker: https://github.com/daemonfreaks/pyblosxom/issues
+.. _old website: http://pyblosxom.github.com/
+
+
 What is Pyblosxom
 =================
 
@@ -50,12 +78,6 @@ Pyblosxom can be run as:
 * a "static renderer" and compile your blog
 * a CGI script
 * a WSGI application
-
-This repository is a maintained fork of the original Pyblosxom project,
-which has been archived.  The documentation for the original project is
-on its `old website`_.
-
-.. _old website: http://pyblosxom.github.com/
 
 
 Why you might not want to use Pyblosxom
