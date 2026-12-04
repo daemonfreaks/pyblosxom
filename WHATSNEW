@@ -149,6 +149,11 @@ Pertinent to users:
     (static rendering with ``--incremental``, the markdown parser,
     conditionalhttp, disqus links use ``https``, and more).
 
+22. comments plugin: the notification mail sent through
+    ``comment_mta_cmd`` no longer logs an error after every mail, a
+    command that fails without printing anything is reported in the
+    log, and a command that prints a lot no longer blocks the request.
+
 Pertinent to plugin and flavour authors:
 ----------------------------------------
 
