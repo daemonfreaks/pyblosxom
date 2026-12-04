@@ -1471,7 +1471,10 @@ def send_email(config, entry, comment, comment_dir, comment_filename):
             tools.get_logger().debug('Received stdout: ' + stdout)
             tools.get_logger().debug('Received stderr: ' + stderr)
             # the except clause below will catch this
-            assert stderr == '', stderr
+            if process.returncode != 0 or stderr:
+                raise RuntimeError(
+                    "MTA command failed (exit status %s): %s"
+                    % (process.returncode, stderr))
 
         else:
             assert 'comment_smtp_server' in config

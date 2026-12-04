@@ -15,6 +15,7 @@ import email
 import os
 import shutil
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -31,6 +32,10 @@ COMMENT = {
     "link": "http://example.com/",
     "pubDate": "1165000000.0",
 }
+
+
+# the stand-in for the MTA command is a shell script
+needs_sh = unittest.skipUnless(os.name == "posix", "needs /bin/sh")
 
 
 class TestCommentMail(unittest.TestCase):
@@ -57,8 +62,16 @@ class TestCommentMail(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def send(self):
-        comments.send_email(self.config, ENTRY, dict(COMMENT),
-                            self.config["comment_dir"], "entry-1.cmt")
+        """Sends the mail in a thread, so that a send that blocks
+        fails the test instead of stopping the test run."""
+        thread = threading.Thread(
+            target=comments.send_email,
+            args=(self.config, ENTRY, dict(COMMENT),
+                  self.config["comment_dir"], "entry-1.cmt"),
+            daemon=True)
+        thread.start()
+        thread.join(30)
+        self.assertFalse(thread.is_alive(), "send_email did not return")
 
     def make_mta(self, script):
         """Writes a stand-in for the MTA command and returns the file
@@ -74,6 +87,7 @@ class TestCommentMail(unittest.TestCase):
         self.config["comment_mta_cmd"] = mta
         return out
 
+    @needs_sh
     def test_mta_command(self):
         out = self.make_mta("echo queued\n")
         self.send()
@@ -91,6 +105,7 @@ class TestCommentMail(unittest.TestCase):
 
         self.logger.error.assert_not_called()
 
+    @needs_sh
     def test_mta_command_reports_stderr(self):
         self.make_mta("echo 'no such user' >&2\n")
         self.send()
@@ -98,6 +113,15 @@ class TestCommentMail(unittest.TestCase):
         self.logger.error.assert_called_once()
         self.assertIn("no such user", str(self.logger.error.call_args))
 
+    @needs_sh
+    def test_mta_command_reports_exit_status(self):
+        self.make_mta("exit 3\n")
+        self.send()
+
+        self.logger.error.assert_called_once()
+        self.assertIn("exit status 3", str(self.logger.error.call_args))
+
+    @needs_sh
     def test_mta_command_with_large_output(self):
         # more than a pipe holds: the command must not block
         out = self.make_mta("head -c 300000 /dev/zero | tr '\\0' 'x'\n")
