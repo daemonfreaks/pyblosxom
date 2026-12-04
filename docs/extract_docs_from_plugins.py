@@ -19,7 +19,7 @@ import sys
 
 
 # skip these because they're not plugins
-SKIP = ("akismet.py", "__init__.py")
+SKIP = ("__init__.py",)
 
 
 HELP = """extract_docs_from_plugins
