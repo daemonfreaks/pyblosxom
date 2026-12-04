@@ -14,5 +14,5 @@
 
 # see PEP 440 and docs/dev_release.rst
 
-__version__ = "2.0.0rc1"
+__version__ = "2.0.0.dev"
 
