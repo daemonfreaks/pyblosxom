@@ -135,8 +135,9 @@ Pertinent to users:
     * trackback and xmlrpc_pingback.
     * akismetcomments, check_javascript and markdown_parser.  They
       are under the GPL, and everything that comes with Pyblosxom is
-      now under the MIT license.  akismetcomments also did not work
-      with the current ``akismet`` package.
+      now under the MIT license or in the public domain.
+      akismetcomments also did not work with the current ``akismet``
+      package.
 
     For entries with markup, use the rst_parser plugin
     (reStructuredText).  The removed files are still in the git
