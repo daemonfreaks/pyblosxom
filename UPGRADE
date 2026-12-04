@@ -27,24 +27,23 @@ over your existing blog) and test your blog configuration and plugins
 to make sure everything works with the new version.
 
 
-Upgrading site-wide
-===================
+How to upgrade
+==============
 
-Using `pip`_::
+Pyblosxom is installed from GitHub with `pip`_.  Do not use ``pip
+install --upgrade pyblosxom``: the ``pyblosxom`` package on PyPI
+belongs to the original project and ends at 1.5.3.
 
-    pip install --upgrade pyblosxom
+If Pyblosxom is installed in a virtual environment, activate it
+first.  Then install the new version over the old one::
 
-**OR** Using `easy_install`_::
+    pip install --upgrade 'git+https://github.com/daemonfreaks/pyblosxom.git@master'
 
-    easy_install -U pyblosxom
+To install a release instead of the current state of ``master``, put
+its tag in place of ``master``, for example ``v2.0.0``.
 
+Coming from Pyblosxom 1.5, which runs on Python 2, there is nothing
+to upgrade in place: make a new virtual environment with Python 3.11
+or later and install Pyblosxom into it as described in ``INSTALL``.
 
-.. _pip: http://pypi.python.org/pypi/pip
-.. _easy_install: http://pypi.python.org/pypi/setuptools
-
-
-Upgrading in a virtual environment
-==================================
-
-First, activate your virtual environment, then use either pip or
-easy_install as above.
+.. _pip: https://pip.pypa.io/

@@ -141,7 +141,7 @@ Project details, contact information, and where to go for help
 * Source code: https://github.com/daemonfreaks/pyblosxom
 * Issue tracker: https://github.com/daemonfreaks/pyblosxom/issues
 
-The ``master`` branch holds the Python 3 version (2.0.0.dev).  The
+The ``master`` branch holds the Python 3 version (2.x).  The
 Python 2 version, Pyblosxom 1.5.x, is kept on the ``Pyblosxom-1.5``
 branch.
 
