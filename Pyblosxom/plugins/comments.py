@@ -1168,50 +1168,6 @@ def verify_installation(request):
     return retval
 
 
-def createhtmlmail(html, headers):
-    """
-    Create a mime-message that will render HTML in popular
-    MUAs, text in better ones
-
-    Based on: http://aspn.activestate.com/ASPN/Cookbook/Python/Recipe/67083
-    """
-    import MimeWriter
-    import mimetools
-    import io
-
-    out = io.StringIO() # output buffer for our message
-    htmlin = io.StringIO(html)
-
-    text = re.sub('<.*?>', '', html)
-    txtin = io.StringIO(text)
-
-    # FIXME MimeWriter is deprecated as of Python 2.6
-    writer = MimeWriter.MimeWriter(out)
-    for header,value in headers:
-        writer.addheader(header, value)
-    writer.addheader("MIME-Version", "1.0")
-    writer.startmultipartbody("alternative")
-    writer.flushheaders()
-
-    subpart = writer.nextpart()
-    subpart.addheader("Content-Transfer-Encoding", "quoted-printable")
-    pout = subpart.startbody("text/plain", [("charset", 'us-ascii')])
-    mimetools.encode(txtin, pout, 'quoted-printable')
-    txtin.close()
-
-    subpart = writer.nextpart()
-    subpart.addheader("Content-Transfer-Encoding", "quoted-printable")
-    pout = subpart.startbody("text/html", [("charset", 'us-ascii')])
-    mimetools.encode(htmlin, pout, 'quoted-printable')
-    htmlin.close()
-
-    writer.lastpart()
-    msg = out.getvalue()
-    out.close()
-
-    return msg
-
-
 def read_comments(entry, config):
     """
     @param: a file entry
@@ -1452,12 +1408,7 @@ def send_email(config, entry, comment, comment_dir, comment_filename):
     @type comment_filename: string
     """
     import smtplib
-    # import the formatdate function which is in a different
-    # place in Python 2.3 and up.
-    try:
-        from email.utils import formatdate
-    except ImportError:
-        from rfc822 import formatdate
+    from email.utils import formatdate
     from socket import gethostbyaddr
 
     # the author is stored as escaped text
@@ -1511,11 +1462,11 @@ def send_email(config, entry, comment, comment_dir, comment_filename):
             process = subprocess.Popen(
                 argv, stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            process.stdin.write(body)
-            process.stdin.close()
-            process.wait()
-            stdout = process.stdout.read()
-            stderr = process.stderr.read()
+            # communicate() reads both pipes while it writes, so a
+            # command that prints a lot cannot block
+            stdout, stderr = process.communicate(body)
+            stdout = stdout.decode('utf-8', 'replace')
+            stderr = stderr.decode('utf-8', 'replace')
             tools.get_logger().debug('Ran MTA command: ' + ' '.join(argv))
             tools.get_logger().debug('Received stdout: ' + stdout)
             tools.get_logger().debug('Received stderr: ' + stderr)
