@@ -130,8 +130,18 @@ Pertinent to users:
 
 16. paginate plugin: repaired for Python 3.
 
-17. The trackback and xmlrpc_pingback plugins are removed.  Take them
-    out of ``load_plugins``.
+17. Plugins removed; take them out of ``load_plugins``:
+
+    * trackback and xmlrpc_pingback.
+    * akismetcomments, check_javascript and markdown_parser.  They
+      are under the GPL, and everything that comes with Pyblosxom is
+      now under the MIT license.  akismetcomments also did not work
+      with the current ``akismet`` package.
+
+    For entries with markup, use the rst_parser plugin
+    (reStructuredText).  The removed files are still in the git
+    history; if you keep using one as your own plugin, put it in one
+    of your ``plugin_dirs``.
 
 18. Not carried over from 1.5.4 yet: the newslists plugin and the
     readmore fix for a breakpoint that a markup plugin wrapped in
@@ -146,8 +156,8 @@ Pertinent to users:
     not a date is ignored instead of making the request fail.
 
 21. Many other fixes for Python 3 in the core and the plugins
-    (static rendering with ``--incremental``, the markdown parser,
-    conditionalhttp, disqus links use ``https``, and more).
+    (static rendering with ``--incremental``, conditionalhttp, disqus
+    links use ``https``, and more).
 
 22. comments plugin: the notification mail sent through
     ``comment_mta_cmd`` no longer logs an error after every mail, a
@@ -180,9 +190,9 @@ Pertinent to plugin and flavour authors:
 3. New helpers in ``Pyblosxom.tools``: ``safe_join()`` and
    ``is_within()`` to keep paths built from the request inside a
    directory, ``read_entry_lines()`` for entry parser plugins (reads
-   in ``blog_encoding`` and tolerates bad bytes; the rst and markdown
-   parsers use it), ``get_entry_extension()`` for the ``entryext``
-   setting, and ``quote_url_path()``.
+   in ``blog_encoding`` and tolerates bad bytes; the rst parser uses
+   it), ``get_entry_extension()`` for the ``entryext`` setting, and
+   ``quote_url_path()``.
 
 4. The response is written as text and encoded with
    ``blog_encoding`` when it is sent.  ``PATH_INFO`` and
