@@ -42,9 +42,9 @@ copyright = 'Creative Commons CC0 - http://creativecommons.org/publicdomain/zero
 # other places throughout the built documents.
 #
 # The short X.Y version.
-version = '1.5.2'
+version = '2.0'
 # The full version, including alpha/beta/rc tags.
-release = '1.5.2'
+release = '2.0.0rc1'
 
 # There are two options for replacing |today|: either, you set today to some
 # non-false value, then it is used:
