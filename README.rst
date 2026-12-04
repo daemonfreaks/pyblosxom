@@ -16,9 +16,9 @@ and was not handed over by them.  It continues the code under the same
 MIT license so that Pyblosxom keeps working on current versions of
 Python.
 
-* Pyblosxom 1.5.3 is the last release of the original project.  The
-  versions after it are releases of this fork: 1.5.4, the last one for
-  Python 2, and 2.0 and later, which need Python 3.11 or later.
+* Pyblosxom 1.5.3 is the last release of the original project.
+  Everything after it comes from this fork: 1.5.4, the last version
+  for Python 2, and the 2.x versions, which need Python 3.11 or later.
 * Pyblosxom 2.0 is not a drop-in replacement for 1.5.  Some plugins
   are removed and some behaviour has changed; see ``WHATSNEW``.
 * The ``pyblosxom`` package on PyPI belongs to the original project
