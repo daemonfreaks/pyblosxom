@@ -7,10 +7,10 @@
 What's new in 2.0.0 (not released yet)
 ======================================
 
-This is the first release for Python 3 and the first release of this
-fork (https://github.com/daemonfreaks/pyblosxom); the original
-project is archived.  Pyblosxom 1.5.4 is the last release for
-Python 2.
+This is the first release for Python 3.  It is a release of this
+fork (https://github.com/daemonfreaks/pyblosxom), like 1.5.4; the
+original project is archived and its last release is 1.5.3.
+Pyblosxom 1.5.4 is the last release for Python 2.
 
 Pertinent to users:
 -------------------
