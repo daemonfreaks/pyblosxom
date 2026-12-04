@@ -47,6 +47,12 @@ for a release candidate, use ``2.0.0rc1`` and ``v2.0.0rc1`` instead.
      section is complete.  Release candidates keep "(not released
      yet)".
 
+   * For a release (not for a release candidate), check the
+     installation instructions in ``README.rst``, ``INSTALL``,
+     ``UPGRADE`` and the ``WHATSNEW`` section: they must name the tag
+     of the release (``@v2.0.0``) where they install from GitHub, and
+     must not say that nothing has been released.
+
    * Set the version in ``Pyblosxom/_version.py``::
 
          __version__ = "2.0.0"
