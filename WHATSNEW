@@ -165,6 +165,13 @@ Pertinent to users:
     command that fails without printing anything is reported in the
     log, and a command that prints a lot no longer blocks the request.
 
+23. Date archives (``/2008/``, ``/2008/07/``) no longer parse every
+    entry of the blog on each request, only the entries they show.
+    The entries of an archive are picked by the time from the file
+    (or from the ``filestat`` callback, as with the pyfilenamemtime
+    plugin); a ``timetuple`` that an entry parser returns is not
+    used for this.
+
 Pertinent to plugin and flavour authors:
 ----------------------------------------
 
