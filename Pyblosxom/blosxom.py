@@ -215,13 +215,18 @@ def blosxom_file_list_handler(args):
 
     # if we're looking at a set of archives, remove all the entries
     # that aren't in the archive
+    #
+    # this uses the time the entry was created with (from the
+    # filestat callback) rather than entry["timetuple"]: getting
+    # metadata from a FileEntry parses the file, and a blog can have
+    # a lot more entries than the archive shows.
     if data.get("pi_yr", ""):
         tmp_pi_mo = data.get("pi_mo", "")
         date_str = "%s%s%s" % (data.get("pi_yr", ""),
                                tools.month2num.get(tmp_pi_mo, tmp_pi_mo),
                                data.get("pi_da", ""))
         entry_list = [x for x in entry_list
-                      if time.strftime("%Y%m%d%H%M%S", x["timetuple"]).startswith(date_str)]
+                      if x._fulltime.startswith(date_str)]
 
     args = {"request": request, "entry_list": entry_list}
     entry_list = tools.run_callback("sortlist",
