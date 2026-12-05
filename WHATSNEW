@@ -169,8 +169,8 @@ Pertinent to users:
     entry of the blog on each request, only the entries they show.
     The entries of an archive are picked by the time from the file
     (or from the ``filestat`` callback, as with the pyfilenamemtime
-    plugin); a ``timetuple`` that an entry parser returns is not
-    used for this.
+    plugin); a ``timetuple`` that an entry parser or a ``postformat``
+    callback sets is not used for this.
 
 Pertinent to plugin and flavour authors:
 ----------------------------------------

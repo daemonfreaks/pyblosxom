@@ -67,7 +67,9 @@ class TestDateArchives(UnitTestBase):
                  ["one.txt", "two.txt"])
 
     def test_month_name(self):
-        self.eq_(self.names(self.file_list("2008", "Jul")),
+        # month names come from the locale (tools.initialize)
+        july = tools.num2month["07"]
+        self.eq_(self.names(self.file_list("2008", july)),
                  ["one.txt", "two.txt"])
 
     def test_day(self):
