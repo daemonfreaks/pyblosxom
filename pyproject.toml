@@ -46,3 +46,11 @@ include = ["Pyblosxom*"]
 # The blog template that "pyblosxom-cmd create" copies.
 "Pyblosxom.data" = ["*"]
 "Pyblosxom.flavours" = ["*.flav/*"]
+
+[tool.coverage.run]
+# Measured only when asked for: "pytest --cov" (needs pytest-cov).
+# Files that no test imports are listed too, at 0%.
+source = ["Pyblosxom"]
+branch = true
+# The tests themselves are not what is being measured.
+omit = ["Pyblosxom/tests/*"]

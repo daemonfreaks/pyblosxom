@@ -25,6 +25,19 @@ jobs:
       - name: Generate the ja_JP.UTF-8 locale
         run: sudo locale-gen ja_JP.UTF-8
       - name: Install pytest
-        run: python -m pip install pytest
+        run: python -m pip install pytest pytest-cov
+      # The coverage settings are in pyproject.toml ([tool.coverage.*]).
+      # The table at the end of the log shows the coverage per file,
+      # with the lines that no test runs.
       - name: Run the tests
-        run: python -m pytest -ra
+        run: python -m pytest -ra --cov --cov-report=term-missing
+      # One copy of the table on the summary page of the run is enough,
+      # so only the newest Python writes it.
+      - name: Add the coverage to the job summary
+        if: matrix.python-version == '3.14'
+        run: |
+          {
+            echo "## Coverage (Python ${{ matrix.python-version }})"
+            echo
+            python -m coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
