@@ -37,8 +37,8 @@ class TestLatestDates(UnitTestBase):
             f.write("Post one\nbody\n")
         os.utime(entry, (MTIME, MTIME))
         for name, text in (("content_type", "text/html"),
-                           ("head", "[$(latest_rfc822date)]"
-                                    "[$(latest_w3cdate)]\n"),
+                           ("head", ("[$(latest_rfc822date)]"
+                                     "[$(latest_w3cdate)]\n")),
                            ("story", "$(title)\n"),
                            ("foot", "\n")):
             with open(os.path.join(flav, name), "w") as f:

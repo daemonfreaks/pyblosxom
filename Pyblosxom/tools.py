@@ -1249,8 +1249,6 @@ def get_logger(log_file=None):
         # assume log_level debug (show everything)
         log_level = "debug"
 
-    global _loghandler_registry
-
     # get the logger for this channel
     logger = logging.getLogger(log_name)
     # don't propagate messages up the logger hierarchy

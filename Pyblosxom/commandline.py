@@ -440,8 +440,9 @@ DEFAULT_HANDLERS = (
     ("staticrender", run_static_renderer,
      "Statically renders your blog into an HTML site."),
     ("renderurl", render_url, "Renders a single url of your blog."),
-    ("generate", generate_entries, "Generates random entries--helps "
-     "with blog setup.")
+    ("generate", generate_entries,
+     ("Generates random entries--helps "
+      "with blog setup."))
 )
 
 

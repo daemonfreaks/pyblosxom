@@ -277,16 +277,16 @@ class TestMultipartPost(UnitTestBase):
         for tail in (b"", b"\n", b"\r\n", b"\r", b"\n\n", b"\r\n\r\n"):
             content = b"\x00\xff data" + tail
             body, content_type = multipart([
-                (['Content-Disposition: form-data; name="upload"; '
-                  'filename="a.bin"',
+                ([('Content-Disposition: form-data; name="upload"; '
+                   'filename="a.bin"'),
                   'Content-Type: application/octet-stream'], content),
             ])
             self.eq_(post(body, content_type)["upload"].value, content)
 
     def test_non_ascii_names(self):
         body, content_type = multipart([
-            (['Content-Disposition: form-data; name="\u540d\u524d"; '
-              'filename="\u5199\u771f.jpg"'], b"x"),
+            ([('Content-Disposition: form-data; name="\u540d\u524d"; '
+               'filename="\u5199\u771f.jpg"')], b"x"),
         ])
         form = post(body, content_type)
         self.eq_(form.keys(), ["\u540d\u524d"])
@@ -312,8 +312,8 @@ class TestMultipartPost(UnitTestBase):
         content = bytes(range(256)) + b"\r\n--not the boundary\r\n\n\r"
         body, content_type = multipart([
             (['Content-Disposition: form-data; name="title"'], b"hello"),
-            (['Content-Disposition: form-data; name="upload"; '
-              'filename="photo.jpg"',
+            ([('Content-Disposition: form-data; name="upload"; '
+               'filename="photo.jpg"'),
               'Content-Type: image/jpeg'], content),
         ])
         form = post(body, content_type)
@@ -326,8 +326,8 @@ class TestMultipartPost(UnitTestBase):
 
     def test_empty_file_upload_is_kept(self):
         body, content_type = multipart([
-            (['Content-Disposition: form-data; name="upload"; '
-              'filename="empty.txt"',
+            ([('Content-Disposition: form-data; name="upload"; '
+               'filename="empty.txt"'),
               'Content-Type: text/plain'], b""),
         ])
         form = post(body, content_type)
