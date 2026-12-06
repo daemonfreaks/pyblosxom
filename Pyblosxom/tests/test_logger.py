@@ -14,6 +14,7 @@ import os
 import shutil
 import tempfile
 import unittest
+import uuid
 
 from Pyblosxom import tools
 
@@ -22,24 +23,34 @@ class TestGetLogger(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmpdir)
-        self.log_file = os.path.join(self.tmpdir, "channel.log")
-        self.addCleanup(self.forget_logger)
 
-    def forget_logger(self):
-        logger = logging.getLogger("channel")
+        # a channel of its own, so that no other logger is touched;
+        # loggers live as long as the process, so what the test
+        # changes on it is put back
+        self.name = "pyblosxom-test-%s" % uuid.uuid4().hex
+        self.log_file = os.path.join(self.tmpdir, self.name + ".log")
+        self.key = "%s|%s" % (self.log_file, self.name)
+        logger = logging.getLogger(self.name)
+        self.addCleanup(self.restore_logger, list(logger.handlers),
+                        logger.level, logger.propagate)
+
+    def restore_logger(self, handlers, level, propagate):
+        logger = logging.getLogger(self.name)
         for handler in list(logger.handlers):
-            logger.removeHandler(handler)
-            handler.close()
-        tools._loghandler_registry.pop("%s|channel" % self.log_file, None)
+            if handler not in handlers:
+                logger.removeHandler(handler)
+                handler.close()
+        logger.setLevel(level)
+        logger.propagate = propagate
+        tools._loghandler_registry.pop(self.key, None)
 
     def test_custom_log_file_gets_one_handler(self):
         # the channel is named after the file, and asking for it again
         # does not add a second handler
         logger = tools.get_logger(self.log_file)
-        self.assertEqual(logger.name, "channel")
+        self.assertEqual(logger.name, self.name)
         self.assertEqual(len(logger.handlers), 1)
-        self.assertIn("%s|channel" % self.log_file,
-                      tools._loghandler_registry)
+        self.assertIn(self.key, tools._loghandler_registry)
 
         again = tools.get_logger(self.log_file)
         self.assertIs(again, logger)
@@ -54,4 +65,4 @@ class TestGetLogger(unittest.TestCase):
         with open(self.log_file) as fp:
             text = fp.read()
         self.assertEqual(text.count("a message for the file"), 1)
-        self.assertIn("[DEBUG] channel:", text)
+        self.assertIn("[DEBUG] %s:" % self.name, text)
