@@ -66,6 +66,30 @@ class Test_pycategories(PluginTest):
                  '</ul></li>',
                  '</ul>']))
 
+    def test_nested_categories_are_closed(self):
+        # going from a deep category back to a top-level one closes
+        # one list per level
+        self.generate_entry("cat1/sub/deep/test_deep.txt")
+        self.generate_entry("cat2/test_cat2.txt")
+
+        pycategories.cb_prepare(self.args)
+        self.assertEqual(
+            str(self.request.get_data()["categorylinks"]),
+            "\n".join(
+                ['<ul class="categorygroup">',
+                 '<li><a href="http://bl.og//index.html">/</a> (2)</li>',
+                 '<li><ul class="categorygroup">',
+                 '<li><a href="http://bl.og//cat1/index.html">cat1/</a> (1)</li>',
+                 '<li><ul class="categorygroup">',
+                 '<li><a href="http://bl.og//cat1/sub/index.html">sub/</a> (1)</li>',
+                 '<li><ul class="categorygroup">',
+                 '<li><a href="http://bl.og//cat1/sub/deep/index.html">deep/</a> (1)</li>',
+                 '</ul></li>',
+                 '</ul></li>',
+                 '<li><a href="http://bl.og//cat2/index.html">cat2/</a> (1)</li>',
+                 '</ul></li>',
+                 '</ul>']))
+
 
 class Test_pycategories_escaping(PluginTest):
     """The values that go into the category links are escaped for
