@@ -12,6 +12,7 @@
 import contextlib
 import io
 import os
+import re
 import sys
 from unittest import mock
 
@@ -100,7 +101,7 @@ class TestCommands(UnitTestBase):
         self.assertEqual(ret, 1)
         self.assertIn("Command 'nosuchcommand' does not exist.", err)
         for name, _func, _help in commandline.DEFAULT_HANDLERS:
-            self.assertRegex(err, r"(?m)^    %s " % name)
+            self.assertRegex(err, r"(?m)^    %s " % re.escape(name))
 
     def test_create_makes_a_blog_with_the_flavours(self):
         # "create" is found among the commands and run, and the blog

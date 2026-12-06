@@ -8,6 +8,7 @@
 #######################################################################
 
 import io
+import unittest
 import os
 
 from Pyblosxom.forms import parse_form
@@ -66,6 +67,7 @@ class Test_pycategories(PluginTest):
                  '</ul></li>',
                  '</ul>']))
 
+    @unittest.skipUnless(os.sep == "/", "the expected links use /")
     def test_nested_categories_are_closed(self):
         # going from a deep category back to a top-level one closes
         # one list per level
