@@ -43,7 +43,7 @@ copyright = 'Creative Commons CC0 - http://creativecommons.org/publicdomain/zero
 # The short X.Y version.
 version = '2.0'
 # The full version, including alpha/beta/rc tags.
-release = '2.0.0.dev'
+release = '2.0.0rc2'
 
 # There are two options for replacing |today|: either, you set today to some
 # non-false value, then it is used:

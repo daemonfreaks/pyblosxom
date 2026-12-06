@@ -51,9 +51,7 @@ pass::
     ruff check .
 
 The rules are in ``pyproject.toml``: the ones that catch bugs (unused
-names, syntax errors, common mistakes), not style rules.  A few of them
-are switched off there while what they find in the existing code is
-being cleared.
+names, syntax errors, common mistakes), not style rules.
 
 
 Tests come first

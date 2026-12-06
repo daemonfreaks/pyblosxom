@@ -234,6 +234,12 @@ Pertinent to developers:
 
 4. The release process is in ``docs/dev_release.rst``.
 
+5. Changes to the code are made tests first: the tests are committed
+   before the change, unless existing tests already cover it.  GitHub
+   Actions also runs ``ruff check`` (the rules that catch bugs; the
+   configuration is in ``pyproject.toml``) and shows the test
+   coverage.  See ``CONTRIBUTING.rst``.
+
 
 What's new in 1.5.4 (December 2026)
 ===================================
