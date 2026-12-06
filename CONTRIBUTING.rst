@@ -43,6 +43,18 @@ Run ``pytest`` from the root of the repository.  The tests are in
 ``Pyblosxom/tests``.  See ``docs/dev_hacking.rst`` and
 ``docs/dev_testing.rst`` for more.
 
+The code is checked with `ruff <https://docs.astral.sh/ruff/>`_.  CI
+runs it on every pull request, with the version below, and it has to
+pass::
+
+    pip install ruff==0.17.6
+    ruff check .
+
+The rules are in ``pyproject.toml``: the ones that catch bugs (unused
+names, syntax errors, common mistakes), not style rules.  A few of them
+are switched off there while what they find in the existing code is
+being cleared.
+
 
 Tests come first
 ================
@@ -96,7 +108,7 @@ Pull requests
 * Write the pull request description, commit messages and code comments
   in English.
 * Write the tests first, as described above.
-* CI must pass on Python 3.11 to 3.14.
+* CI must pass: the tests on Python 3.11 to 3.14, and ``ruff check``.
 * Do not add runtime dependencies without discussing it in an issue
   first.
 * Update the documentation in ``docs/`` when you change or add a
