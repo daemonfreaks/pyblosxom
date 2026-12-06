@@ -114,7 +114,9 @@ for a release candidate, use ``2.0.0rc1`` and ``v2.0.0rc1`` instead.
 6. In a pull request to ``master``, set the version to the next
    version followed by ``.dev`` (``2.0.1.dev`` after ``2.0.0``;
    ``2.0.0.dev`` again after ``2.0.0rc1``) and add a section "What's
-   new in 2.0.1 (not released yet)" at the top of ``WHATSNEW``.
+   new in 2.0.1 (not released yet)" at the top of ``WHATSNEW``.  After
+   a release candidate ``WHATSNEW`` does not change: the section of
+   the coming release stays as it is.
 
 
 Installing a release
