@@ -11,7 +11,7 @@ import time
 import os
 
 from Pyblosxom.blosxom import blosxom_entry_parser
-from Pyblosxom.tests import PluginTest, TIMESTAMP
+from Pyblosxom.tests import PluginTest
 from Pyblosxom.plugins import yeararchives
 
 class Test_yeararchives(PluginTest):

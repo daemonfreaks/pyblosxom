@@ -39,8 +39,6 @@ class TagsTest(PluginTest):
             pass
 
     def test_get_tagsfile(self):
-        req = Request({"datadir": self.get_datadir()}, {}, {})
-
         cfg = {"datadir": self.get_datadir()}
         self.assertEqual(tags.get_tagsfile(cfg),
                           os.path.join(self.get_datadir(), os.pardir,

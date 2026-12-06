@@ -62,7 +62,7 @@ class UnitTestBase(unittest.TestCase):
 
             try:
                 os.makedirs(d)
-            except OSError as e:
+            except OSError:
                 pass
 
             if f:
@@ -132,7 +132,7 @@ class UnitTestBase(unittest.TestCase):
             if mem in actual:
                 self.assertEqual(expected[mem], actual[mem])
             else:
-                assert False, "%s not in actual" % mem
+                self.fail("%s not in actual" % mem)
 
 
 TIMESTAMP = time.mktime(time.strptime('Wed Dec 26 11:00:00 2007'))

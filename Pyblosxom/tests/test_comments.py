@@ -109,7 +109,7 @@ class TestComments(PluginTest):
 
         expected_lines.sort()
         actual_lines.sort()
-        for expected, actual in zip(expected_lines, actual_lines):
+        for expected, actual in zip(expected_lines, actual_lines, strict=True):
             self.assertEqual(expected, actual)
 
         if delete_datadir:
@@ -342,7 +342,8 @@ class TestComments(PluginTest):
         for return_value, msg in ((True, 'Comment rejected.'),
                                   ((True, 'bad!'), 'bad!')
                                   ):
-            self.inject_callback('comment_reject', lambda: return_value)
+            self.inject_callback(
+                'comment_reject', lambda return_value=return_value: return_value)
             self.comment()
             self.assertTrue(not os.path.exists(self.comment_path()))
             self.assertEqual(True, self.data['rejected'])
@@ -352,7 +353,8 @@ class TestComments(PluginTest):
 
         # try accepting the comment, with and without a message
         for return_value in [False, (False, 'ok')]:
-            self.inject_callback('comment_reject', lambda: return_value)
+            self.inject_callback(
+                'comment_reject', lambda return_value=return_value: return_value)
             self.check_comment_file()
 
             self.assertTrue('rejected' not in self.data)

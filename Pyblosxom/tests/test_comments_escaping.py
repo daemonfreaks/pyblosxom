@@ -338,7 +338,7 @@ class TestCommentFileLocation(CommentEscapingTest):
     def files_outside(self, comment_dir):
         prefix = os.path.realpath(comment_dir) + os.sep
         found = []
-        for root, dirs, files in os.walk(self.datadir):
+        for root, _dirs, files in os.walk(self.datadir):
             for name in files:
                 path = os.path.realpath(os.path.join(root, name))
                 if not path.startswith(prefix):

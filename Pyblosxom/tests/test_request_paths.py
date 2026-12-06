@@ -105,7 +105,7 @@ class RequestTestBase(UnitTestBase):
 
     def files_under(self, path):
         found = []
-        for dirpath, dirnames, filenames in os.walk(path):
+        for dirpath, _dirnames, filenames in os.walk(path):
             found.extend(os.path.join(dirpath, f) for f in filenames)
         return sorted(found)
 

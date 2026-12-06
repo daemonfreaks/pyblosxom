@@ -8,13 +8,11 @@
 #######################################################################
 
 import io
-import time
 import os
 
-from Pyblosxom.entries.base import generate_entry
 from Pyblosxom.forms import parse_form
 
-from Pyblosxom.tests import PluginTest, TIMESTAMP
+from Pyblosxom.tests import PluginTest
 from Pyblosxom.plugins import pycategories
 
 def parse_text():

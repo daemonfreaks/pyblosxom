@@ -7,12 +7,10 @@
 # LICENSE for distribution details.
 #######################################################################
 
-import time
 import os
-import re
 
 from Pyblosxom import pyblosxom
-from Pyblosxom.tests import PluginTest, TIMESTAMP
+from Pyblosxom.tests import PluginTest
 from Pyblosxom.plugins import acronyms
 
 class Test_acronyms(PluginTest):
@@ -47,7 +45,8 @@ class Test_acronyms(PluginTest):
 
     def test_build_acronyms(self):
         def check_this(lines, output):
-            for inmem, outmem in zip(acronyms.build_acronyms(lines), output):
+            for inmem, outmem in zip(
+                    acronyms.build_acronyms(lines), output, strict=True):
                 self.assertEqual(inmem[0].pattern, outmem[0])
                 self.assertEqual(inmem[1], outmem[1])
 
@@ -71,7 +70,7 @@ class Test_acronyms(PluginTest):
         args = {"request": req,
                 "entry": {"body": "<p>This is FOO!</p>"}}
 
-        ret = acronyms.cb_story(args)
+        acronyms.cb_story(args)
 
         self.assertEqual(
             args["entry"]["body"],
@@ -81,7 +80,7 @@ class Test_acronyms(PluginTest):
         args = {"request": req,
                 "entry": {"body": "<FOO>This is FOO!</FOO>"}}
 
-        ret = acronyms.cb_story(args)
+        acronyms.cb_story(args)
 
         self.assertEqual(
             args["entry"]["body"],
