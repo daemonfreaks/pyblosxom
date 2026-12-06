@@ -44,13 +44,47 @@ Run ``pytest`` from the root of the repository.  The tests are in
 ``docs/dev_testing.rst`` for more.
 
 
+Tests come first
+================
+
+Changes to the code are made test first.  A pull request that changes
+code goes in this order:
+
+1. Add the tests, without the change itself, as a commit of their own.
+   Push it and look at the CI result.
+
+   * For a bug fix or a new behaviour, the new tests fail, and they
+     fail for the reason you expect.
+   * For a change that is not meant to change behaviour (a refactoring,
+     a cleanup that a linter asks for), the new tests describe the
+     current behaviour, and they pass.
+
+2. Add the change as a later commit.  Push it and look at the CI result
+   again: the new tests pass and no other test is broken.
+
+3. Say in the pull request description what CI showed at each of the
+   two steps: which tests failed at step 1, or that they passed, and
+   that everything passed at step 2.
+
+Keep the commits apart, so that the history shows the tests before the
+change.  Do not squash them.
+
+If the existing tests already cover the behaviour you are changing, you
+do not have to add new ones; name the tests that cover it in the pull
+request description.
+
+Changes that cannot be tested this way are exempt: changes to the
+documentation only, and changes to the CI or packaging configuration
+only.
+
+
 Pull requests
 =============
 
 * Target the ``master`` branch.
 * Write the pull request description, commit messages and code comments
   in English.
-* Add or update tests for changes in behaviour.
+* Write the tests first, as described above.
 * CI must pass on Python 3.11 to 3.14.
 * Do not add runtime dependencies without discussing it in an issue
   first.
