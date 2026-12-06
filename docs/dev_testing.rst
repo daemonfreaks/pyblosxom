@@ -34,6 +34,19 @@ To run the tests in a single file::
 
    pytest Pyblosxom/tests/test_tools.py
 
+To see how much of the code the tests run, install `pytest-cov
+<https://pytest-cov.readthedocs.io/>`_ and add ``--cov``::
+
+   pip install pytest-cov
+   pytest --cov --cov-report=term-missing
+
+This prints a table with the coverage of each file in ``Pyblosxom/``
+and the lines that no test runs.  The tests themselves are left out of
+the table, and files that no test imports are listed at 0%.  The
+settings are in ``pyproject.toml``.  Continuous integration prints the
+same table in the log of every run and puts a copy on the summary page
+of the run.  No minimum is enforced.
+
 The ``Pyblosxom.tests`` package defines helper functions, classes, and
 other things to make testing easier.
 
