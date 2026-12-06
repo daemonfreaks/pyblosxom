@@ -143,7 +143,13 @@ by ``request``.  Example::
 What a block prints goes into the page as it is.  It is not looked at
 again for code blocks, but it is not escaped either: if a block prints
 something that comes from the visitor (a form field, the query string,
-a header), escape it first, for example with ``html.escape()``.
+a header), escape it first.  Example::
+
+   <%
+   import html
+   http = request.get_http()
+   print(html.escape(http.get("QUERY_STRING", "")))
+   %>
 
 A ``<%`` that has no ``%>`` after it is not a code block and is left
 in the page as text.
