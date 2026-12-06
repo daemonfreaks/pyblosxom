@@ -7,7 +7,6 @@
 # LICENSE for distribution details.
 #######################################################################
 
-import sys
 
 
 from Pyblosxom.tests import PluginTest

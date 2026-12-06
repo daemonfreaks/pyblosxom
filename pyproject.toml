@@ -70,8 +70,4 @@ ignore = [
     "F841",     # unused variable
     "B007",     # unused loop control variable
     "B009",     # getattr with a constant name
-    "B011",     # assert False
-    "B023",     # function uses a loop variable
-    "B905",     # zip without strict
-    "PLE2502",  # bidirectional Unicode character in the source
 ]

@@ -7,11 +7,9 @@
 # LICENSE for distribution details.
 #######################################################################
 
-import time
-import os
 
 from Pyblosxom import pyblosxom
-from Pyblosxom.tests import PluginTest, TIMESTAMP
+from Pyblosxom.tests import PluginTest
 from Pyblosxom.plugins import entrytitle
 
 class Test_entrytitle(PluginTest):

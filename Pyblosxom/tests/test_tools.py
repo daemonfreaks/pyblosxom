@@ -175,7 +175,6 @@ class Testparse(UnitTestBase):
 class Testcommasplit(UnitTestBase):
     """tools.commasplit"""
     def test_commasplit(self):
-        tcs = tools.commasplit
         for mem in ((None, []),
                     ("", [""]),
                     ("a", ["a"]),
@@ -221,14 +220,14 @@ class Test_generate_rand_str(UnitTestBase):
             assert c in string.ascii_letters or c in string.digits
 
     def test_generates_a_random_string(self):
-        for i in range(5):
+        for _ in range(5):
             self._gen_checker(tools.generate_rand_str(), 5, 10)
 
     def test_generates_a_random_string_between_minlen_and_maxlen(self):
-        for i in range(5):
+        for _ in range(5):
              self._gen_checker(tools.generate_rand_str(4, 10), 4, 10)
 
-        for i in range(5):
+        for _ in range(5):
             self._gen_checker(tools.generate_rand_str(3, 12), 3, 12)
 
 class Testescape_text(UnitTestBase):
@@ -336,7 +335,7 @@ class Testquote_url_path(UnitTestBase):
                 ("/<x y=\"z\" 'w'>", "/%3Cx%20y=%22z%22%20%27w%27%3E"),
                 ("/a\\b$c`d", "/a%5Cb%24c%60d"),
                 ("/a\nb\x00", "/a%0Ab%00"),
-                ("/a\x85b c‮d", "/a%C2%85b%E2%80%A8c%E2%80%AEd"),
+                ("/a\x85b\u2028c\u202ed", "/a%C2%85b%E2%80%A8c%E2%80%AEd"),
                 ("/a\udcffb", "/a%FFb")):
             self.eq_(tools.quote_url_path(s), expected)
 
@@ -365,7 +364,6 @@ class TestStripper(UnitTestBase):
         return s.gettext()
 
     def test_replaces_html_markup_from_string_with_space(self):
-        s = tools.Stripper()
         for mem in (("", ""),
                     ("abc", "abc"),
                     ("<b>abc</b>", " abc "),

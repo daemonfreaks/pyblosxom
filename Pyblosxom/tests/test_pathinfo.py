@@ -178,7 +178,7 @@ class Testpathinfo(UnitTestBase):
         # flavour var tests
         # The flavour is the default flavour, the extension of the request,
         # or the flav= querystring.
-        root = self.get_temp_dir()
+        self.get_temp_dir()
 
         tools.initialize({})
         entries = self.build_file_set(["2007/entry1.txt", 

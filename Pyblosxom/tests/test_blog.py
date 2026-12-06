@@ -54,7 +54,7 @@ class TestBlogTest(BlogTest):
              "body": "<p>Today is Valentine's Day!  w00t!</p>"}]
 
     def test_harness(self):
-        tempdir = self.get_temp_dir()
+        self.get_temp_dir()
 
         # this is kind of a bogus assert, but if we get this far
         # without raising an exception, then our test harness is
