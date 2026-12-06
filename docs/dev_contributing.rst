@@ -72,6 +72,11 @@ Code conventions
 
 Follow `PEP-8 <http://www.python.org/dev/peps/pep-0008/>`_.
 
+Continuous integration checks the code with `ruff
+<https://docs.astral.sh/ruff/>`_, and the check has to pass.
+``CONTRIBUTING.rst`` in the top directory of the repository says how to
+run it yourself.
+
 
 Tests
 =====
