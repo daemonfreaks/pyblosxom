@@ -11,4 +11,5 @@
 This package holds Pyblosxom modules.
 """
 
-from ._version import __version__
+# the alias marks the name as part of what the package offers
+from ._version import __version__ as __version__

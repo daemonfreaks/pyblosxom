@@ -248,7 +248,7 @@ def test_installation(command, argv):
                 if hasattr(mem, "verify_installation"):
                     pwrap("plugin:  %s" % mem.__name__)
                     print("file:    %s" % mem.__file__)
-                    print("version: %s" % (str(getattr(mem, "__version__"))))
+                    print("version: %s" % (str(mem.__version__)))
 
                     try:
                         if mem.verify_installation(request) == 1:
@@ -313,7 +313,7 @@ def create_blog(command, argv):
 
     source = os.path.join(os.path.dirname(__file__), "flavours")
 
-    for root, dirs, files in os.walk(source):
+    for root, _dirs, files in os.walk(source):
         if ".svn" in root:
             continue
 
@@ -537,12 +537,12 @@ def command_line_handler(scriptname, argv):
         return 1
 
     command = argv.pop(1)
-    for (c, f, h) in handlers:
+    for (c, f, _h) in handlers:
         if c == command:
             return f(command, argv)
 
     pwrap_error("Command '%s' does not exist." % command)
-    for command_str, command_func, command_help in handlers:
+    for command_str, _, command_help in handlers:
         pwrap_error("    %-14s %s" % (command_str, command_help))
     return 1
 

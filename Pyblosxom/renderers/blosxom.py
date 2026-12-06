@@ -187,7 +187,6 @@ class BlosxomRenderer(RendererBase):
     """
     def __init__(self, request, stdoutput=sys.stdout):
         RendererBase.__init__(self, request, stdoutput)
-        config = request.get_configuration()
         self._request = request
         self.flavour = None
 
@@ -406,7 +405,6 @@ class BlosxomRenderer(RendererBase):
             return
 
         data = self._request.get_data()
-        config = self._request.get_configuration()
 
         try:
             self.flavour = self.get_flavour(data.get("flavour", "html"))

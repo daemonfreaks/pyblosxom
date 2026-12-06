@@ -1425,7 +1425,6 @@ def send_email(config, entry, comment, comment_dir, comment_filename):
     try:
         curl = "%s/%s" % (config['base_url'],
                           tools.urlencode_text(entry['file_path']))
-        comment_dir = os.path.join(config['comment_dir'], entry['absolute_path'])
 
         # create the message
         message = []
@@ -1493,7 +1492,7 @@ def send_email(config, entry, comment, comment_dir, comment_filename):
                             msg=mimemsg.as_string())
             server.quit()
 
-    except Exception as e:
+    except Exception:
         tools.get_logger().error("error sending email: %s" %
                                 traceback.format_exception(*sys.exc_info()))
 
@@ -1702,7 +1701,6 @@ class AjaxRenderer(blosxom.Renderer):
 
 def cb_renderer(args):
     request = args['request']
-    config = request.get_configuration()
     http = request.get_http()
     form = http['form']
 

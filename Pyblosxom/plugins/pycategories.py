@@ -229,11 +229,11 @@ class PyblCategories:
 
             if itemlist != ['']:
                 if indent > len(itemlist):
-                    for i in range(indent - len(itemlist)):
+                    for _ in range(indent - len(itemlist)):
                         output.append(end_t)
 
                 elif indent < len(itemlist):
-                    for i in range(len(itemlist) - indent):
+                    for _ in range(len(itemlist) - indent):
                         output.append(begin_t)
 
             # now we build the dict with the values for substitution

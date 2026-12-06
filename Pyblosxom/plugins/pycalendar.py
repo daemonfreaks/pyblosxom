@@ -75,10 +75,8 @@ __registrytags__ = "1.4, 1.5, core"
 import html
 import time
 import calendar
-import string
 
 from Pyblosxom import tools
-from Pyblosxom.memcache import memcache_decorator
 
 
 def verify_installation(request):
