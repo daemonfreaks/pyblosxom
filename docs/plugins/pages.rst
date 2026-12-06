@@ -124,13 +124,13 @@ pages files, so there are no restrictions (security or otherwise).
 For example::
 
    <%
-   print "testing"
+   print("testing")
    %>
 
    <%
    x = { "apple": 5, "banana": 6, "pear": 4 }
    for mem in x.keys():
-      print "<li>%s - %s</li>" % (mem, x[mem])
+      print("<li>%s - %s</li>" % (mem, x[mem]))
    %>
 
 The request object is available in python code blocks.  Reference it
@@ -138,8 +138,16 @@ by ``request``.  Example::
 
    <%
    config = request.get_configuration()
-   print "your datadir is: %s" % config["datadir"]
+   print("your datadir is: %s" % config["datadir"])
    %>
+
+What a block prints goes into the page as it is.  It is not looked at
+again for code blocks, but it is not escaped either: if a block prints
+something that comes from the visitor (a form field, the query string,
+a header), escape it first, for example with ``html.escape()``.
+
+A ``<%`` that has no ``%>`` after it is not a code block and is left
+in the page as text.
 
 
 License
