@@ -51,7 +51,9 @@ Changes to the code are made test first.  A pull request that changes
 code goes in this order:
 
 1. Add the tests, without the change itself, as a commit of their own.
-   Push it and look at the CI result.
+   Push it, open the pull request (as a draft, if you like), and look
+   at the CI result.  CI runs for pull requests, not for a branch that
+   is only pushed.
 
    * For a bug fix or a new behaviour, the new tests fail, and they
      fail for the reason you expect.
@@ -70,12 +72,21 @@ Keep the commits apart, so that the history shows the tests before the
 change.  Do not squash them.
 
 If the existing tests already cover the behaviour you are changing, you
-do not have to add new ones; name the tests that cover it in the pull
-request description.
+do not have to add new ones.  There is no step 1 then: name the tests
+that cover the behaviour in the pull request description, and say that
+CI passes with the change.
+
+A pull request that only adds or changes tests has no step 2: CI has to
+pass, and that is all.
 
 Changes that cannot be tested this way are exempt: changes to the
 documentation only, and changes to the CI or packaging configuration
 only.
+
+If you send a patch instead of a pull request (see
+``docs/dev_contributing.rst``), CI does not run for it.  Keep the same
+order of commits in the patch, run the tests yourself after each of the
+two steps, and say in the issue what they showed.
 
 
 Pull requests
