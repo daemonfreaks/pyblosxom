@@ -76,9 +76,11 @@ Follow `PEP-8 <http://www.python.org/dev/peps/pep-0008/>`_.
 Tests
 =====
 
-Please add tests for changes you make. In general, it's best to write
-a test, verify that it fails, then fix the code which should make the
-test pass.
+Changes to the code are made test first: commit the tests on their
+own, see in CI that they fail (or, for a change that is not meant to
+change behaviour, that they pass), then commit the change and see that
+everything passes.  ``CONTRIBUTING.rst`` in the top directory of the
+repository has the steps and the exceptions.
 
 Tests go in ``Pyblosxom/tests/``.  Run them with ``pytest`` from the top
 directory of the repository (see :doc:`dev_hacking`).
