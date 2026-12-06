@@ -101,7 +101,7 @@ class TestCGI(UnitTestBase):
         proc = subprocess.run([sys.executable, self.script],
                               input=body or b"", cwd=self.cwd, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              timeout=60)
+                              timeout=60, check=False)
         self.assertEqual(proc.returncode, 0,
                          proc.stderr.decode("utf-8", "replace"))
         self.stderr = proc.stderr
@@ -290,7 +290,7 @@ class TestCGI(UnitTestBase):
                               cwd=self.cwd, env=env,
                               stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              timeout=60)
+                              timeout=60, check=False)
         out = proc.stdout.decode("ascii", "replace")
         err = proc.stderr.decode("ascii", "replace")
         self.assertNotIn("Traceback", err)

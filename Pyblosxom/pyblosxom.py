@@ -427,9 +427,6 @@ class Pyblosxom:
         self.cleanup()
 
 
-Pyblosxom = Pyblosxom
-
-
 # The keys of the WSGI environment that hold a decoded part of the
 # request path.
 WSGI_PATH_KEYS = ("SCRIPT_NAME", "PATH_INFO")
@@ -537,10 +534,6 @@ class PyblosxomWSGIApp:
 
     def __iter__(self):
         yield self.run_pyblosxom(self.environ, self.start_response)
-
-
-# Do this for historical reasons
-PyblosxomWSGIApp = PyblosxomWSGIApp
 
 
 def pyblosxom_app_factory(global_config, **local_config):
