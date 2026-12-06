@@ -183,16 +183,15 @@ required):
 Related files
 =============
 
-.. only:: text
+This plugin has related files: the flavour templates, a javascript
+file and a shell script.  They are not installed with Pyblosxom; get
+them from the Pyblosxom repository on GitHub:
 
-   You can find the comment-story file in the docs at
-   http://pyblosxom.github.com/ or in the tarball under
-   docs/_static/plugins/comments/.
+https://github.com/daemonfreaks/pyblosxom/tree/master/docs/_static/plugins/comments
 
-
-This plugin has related files like flavour templates, javascript file,
-shell scripts and such.  All of these files can be gotten from `here
-<../_static/plugins/comments/>`_
+That is the development version.  For the files of a release, choose
+its tag there (for example ``v2.0.0``).  The files are also in the
+source tarball of a release, under ``docs/_static/plugins/comments/``.
 
 
 Flavour templates
@@ -227,9 +226,9 @@ Variables available:
 
 .. only:: text
 
-   You can find the comment-story file in the docs at
-   http://pyblosxom.github.com/ or in the tarball under
-   docs/_static/plugins/comments/.
+   The file is in the Pyblosxom repository on GitHub and in the
+   source tarball, under docs/_static/plugins/comments/ (see
+   "Related files" above).
 
 
 Link to file: `comment-story <../_static/plugins/comments/comment-story>`_
@@ -274,9 +273,9 @@ of this plugin.
 
 .. only:: text
 
-   You can find the comment-story file in the docs at
-   http://pyblosxom.github.com/ or in the tarball under
-   docs/_static/plugins/comments/.
+   The file is in the Pyblosxom repository on GitHub and in the
+   source tarball, under docs/_static/plugins/comments/ (see
+   "Related files" above).
 
 
 Link to file: `comment <../_static/plugins/comments/comment>`_
@@ -293,9 +292,9 @@ comment form used to enter new comments.
 
 .. only:: text
 
-   You can find the comment-story file in the docs at
-   http://pyblosxom.github.com/ or in the tarball under
-   docs/_static/plugins/comments/.
+   The file is in the Pyblosxom repository on GitHub and in the
+   source tarball, under docs/_static/plugins/comments/ (see
+   "Related files" above).
 
 
 Link to file: `comment-form <../_static/plugins/comments/comment-form>`_
@@ -359,7 +358,9 @@ per entry.
 
 .. only:: text
 
-   compact_comments.sh is located in docs/_static/plugins/comments/
+   compact_comments.sh is in the Pyblosxom repository on GitHub and
+   in the source tarball, under docs/_static/plugins/comments/ (see
+   "Related files" above).
 
 
 You can find ``compact_comments.sh`` `here
@@ -408,9 +409,9 @@ If you would like comment previews, you need to do 2 things.
 
 .. only:: text
 
-   You can find the comment-story file in the docs at
-   http://pyblosxom.github.com/ or in the tarball under
-   docs/_static/plugins/comments/.
+   The file is in the Pyblosxom repository on GitHub and in the
+   source tarball, under docs/_static/plugins/comments/ (see
+   "Related files" above).
 
 
 comment-preview
@@ -472,7 +473,9 @@ To add AJAX support, you need to make the following modifications to your
 
    .. only:: text
 
-      You can find comments.js in docs/_static/plugins/comments/.
+      comments.js is in the Pyblosxom repository on GitHub and in
+      the source tarball, under docs/_static/plugins/comments/ (see
+      "Related files" above).
 
 5. Include this script tag somewhere after the ``</form>`` closing tag::
 
