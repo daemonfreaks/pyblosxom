@@ -62,12 +62,3 @@ target-version = "py311"
 # The rules that catch bugs: pyflakes, syntax errors, flake8-bugbear and
 # the pylint errors.  Style rules are not checked.
 select = ["F", "E9", "B", "PLE"]
-# Rules that still have findings in the existing code.  They are ignored
-# so that the check passes while the findings are cleared (issue #64);
-# an entry is removed when its rule has none left.
-ignore = [
-    "F401",     # unused import
-    "F841",     # unused variable
-    "B007",     # unused loop control variable
-    "B009",     # getattr with a constant name
-]

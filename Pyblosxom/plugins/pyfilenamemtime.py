@@ -51,7 +51,6 @@ import os
 import re
 import time
 
-from Pyblosxom import tools
 from Pyblosxom.memcache import memcache_decorator
 
 DAYMATCH = re.compile(
