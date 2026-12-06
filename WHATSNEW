@@ -118,6 +118,9 @@ Pertinent to users:
 
 13. pages plugin: a page is a file directly in ``pagesdir``; only the
     last part of the path after the trigger names it.
+    What a python code block prints is put into the page and is not
+    read as code again, and a ``<%`` with no ``%>`` after it is left
+    as text instead of stopping the request for ever.
 
 14. pycalendar plugin: links use month numbers (``/2026/09``) rather
     than month names, which depend on the locale and could give

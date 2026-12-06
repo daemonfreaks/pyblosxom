@@ -140,6 +140,20 @@ by ``request``.  Example::
    print("your datadir is: %s" % config["datadir"])
    %>
 
+What a block prints goes into the page as it is.  It is not looked at
+again for code blocks, but it is not escaped either: if a block prints
+something that comes from the visitor (a form field, the query string,
+a header), escape it first.  Example::
+
+   <%
+   import html
+   http = request.get_http()
+   print(html.escape(http.get("QUERY_STRING", "")))
+   %>
+
+A ``<%`` that has no ``%>`` after it is not a code block and is left
+in the page as text.
+
 """
 
 __author__ = "Will Kahn-Greene"
@@ -196,37 +210,52 @@ def cb_date_foot(args):
 
 
 def eval_python_blocks(req, body):
+    """Runs the python code blocks of a page and returns the body
+    with each block replaced by what it printed.
+
+    The body is gone through once, from the start to the end: what a
+    block prints is output and is not looked at again, and a ``<%``
+    with no ``%>`` after it is left as it is.
+    """
     localsdict = {"request": req}
     globalsdict = {}
 
     old_stdout = sys.stdout
     old_stderr = sys.stderr
 
+    parts = []
+    pos = 0
+
     try:
-        start = 0
-        while body.find("<%", start) != -1:
-            start = body.find("<%")
+        while True:
+            start = body.find("<%", pos)
+            if start == -1:
+                break
             end = body.find("%>", start)
+            if end == -1:
+                break
 
-            if start != -1 and end != -1:
-                codeblock = body[start + 2:end].lstrip()
+            codeblock = body[start + 2:end].lstrip()
 
-                sys.stdout = io.StringIO()
-                sys.stderr = io.StringIO()
+            sys.stdout = io.StringIO()
+            sys.stderr = io.StringIO()
 
-                try:
-                    exec(codeblock, localsdict, globalsdict)
-                except Exception as e:
-                    print("ERROR in processing: %s" % e)
+            try:
+                exec(codeblock, localsdict, globalsdict)
+            except Exception as e:
+                print("ERROR in processing: %s" % e)
 
-                output = sys.stdout.getvalue() + sys.stderr.getvalue()
-                body = body[:start] + output + body[end + 2:]
+            output = sys.stdout.getvalue() + sys.stderr.getvalue()
+            parts.append(body[pos:start])
+            parts.append(output)
+            pos = end + 2
 
     finally:
         sys.stdout = old_stdout
         sys.stderr = old_stderr
 
-    return body
+    parts.append(body[pos:])
+    return "".join(parts)
 
 
 def is_frontpage(pyhttp, config):
