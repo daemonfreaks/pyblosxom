@@ -178,8 +178,12 @@ need to change in your blog.
 How to find comprehensive documentation
 =======================================
 
-The source tree has a ``docs/`` directory which contains the Pyblosxom
-manual.  It is written for Sphinx.
+The Pyblosxom manual is at https://daemonfreaks.github.io/pyblosxom/.
+It is the manual of the ``master`` branch, so it can describe things
+that are not in the latest release yet.
+
+Its source is in the ``docs/`` directory of the source tree.  It is
+written for Sphinx; ``CONTRIBUTING.rst`` says how to build it.
 
 The manual for the original Python 2 releases is on the `old website`_.
 
