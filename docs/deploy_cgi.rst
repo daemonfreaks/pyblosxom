@@ -67,8 +67,8 @@ Deployment
 
    If that doesn't work, double-check to make sure you've completed
    the above steps, then check the trouble-shooting section below,
-   then ask for help on IRC or the users mailing list.  More details
-   in :ref:`project-details-and-contact`.
+   then ask for help in the issue tracker.  More details in
+   :ref:`project-details-and-contact`.
 
 
 If that does work, then try to run the CGI script from your
@@ -83,10 +83,9 @@ We're going to try to break this down a bit into categories. Bear with
 us and keep trying things. 
 
 If you have problems and have gone through this section to no avail,
-ask a question on the pyblosxom-users mailing list or ask us on IRC.
-Details for both of these are on the `website`_.
+ask a question in the `issue tracker`_.
 
-.. _website: https://pyblosxom.github.io/
+.. _issue tracker: https://github.com/daemonfreaks/pyblosxom/issues
 
 
 Running ./pyblosxom.cgi doesn't work
@@ -144,9 +143,7 @@ should see a pretty traceback that will help you figure out what the
 specific problem is.
 
 If the traceback and information doesn't make any sense to you, ask a
-question on the pyblosxom-users mailing list or ask us on IRC.
-Details for both of these are on the `website
-<https://pyblosxom.github.io/>`_.
+question in the `issue tracker`_.
 
 If you don't see a traceback, then you either have a configuration
 problem with your web server or a configuration problem with Python.
@@ -190,9 +187,7 @@ That will show a lot more detail about your configuration, what the
 web server passes Pyblosxom in environment variables, and other data
 about your blog that might help you figure out what your problem is.
 
-If that doesn't help, ask a question on the pyblosxom-users mailing
-list or ask us on IRC.  Details for both of these are on the `website
-<https://pyblosxom.github.io/>`_.
+If that doesn't help, ask a question in the `issue tracker`_.
 
 
 UGH! My blog looks UGLY!
@@ -235,10 +230,10 @@ that will make it nicer.  However, they're not necessary and they're
 advanced and we consider these things to be very much a "you're on
 your own" kind of issue.
 
-If you ever have problems with Pyblosxom and you ask us questions on
-the pyblosxom-users or pyblosxom-devel mailing lists, make sure you
-explicitly state what things you've done from this chapter.  It'll go
-a long way in helping us to help you.
+If you ever have problems with Pyblosxom and you ask us questions in
+the `issue tracker`_, make sure you explicitly state what things
+you've done from this chapter.  It'll go a long way in helping us to
+help you.
 
 
 Renaming the pyblosxom.cgi script

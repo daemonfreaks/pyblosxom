@@ -223,16 +223,18 @@ valid reasons to want to use other markup formats.
 
 Pyblosxom allows you to install entry parser plugins which are
 Pyblosxom plugins that implement an entry parser.  These entry parser
-plugins allow you to use other markup formats.  Check the Plugin
-Registry on the `website`_ for other available entry parsers.
-Pyblosxom comes with a restructured text entry parser.
+plugins allow you to use other markup formats.  Pyblosxom comes with
+a restructured text entry parser.  The plugin registry on the
+`website`_ of the original project has more entry parsers; they were
+written for Pyblosxom 1.5 and earlier, which ran on Python 2, so
+expect to have to port them.
 
 If you don't see your favorite markup format represented, try looking
 at the code for other entry parsers and implement it yourself.  If you
-need help, please ask on the pyblosxom-devel mailing list or on IRC.
-Details for both of these are on the `website`_.
+need help, please ask in the `issue tracker`_.
 
 .. _website: https://pyblosxom.github.io/
+.. _issue tracker: https://github.com/daemonfreaks/pyblosxom/issues
 
 Additionally, you're not locked into using a single markup across your
 blog.  You can use any markup for an entry that you have an entry
@@ -243,7 +245,7 @@ Beyond editors
 ==============
 
 There's no reason that all your entries have to come from editing blog
-entry text files in your datadir.  Check the Pyblosxom Registry for
-scripts and other utilities that generate entries from other input
-sources.
+entry text files in your datadir.  The registry on the `website`_ of
+the original project has scripts and other utilities that generate
+entries from other input sources; they too were written for Python 2.
 

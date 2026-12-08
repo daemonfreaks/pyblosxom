@@ -12,7 +12,6 @@ https://github.com/daemonfreaks/pyblosxom/ .
 This manual is a work in progress.  In many cases, missing information
 is denoted with a *FIXME* in the text.
 
-You can help us fix problems by sending in patches.  You can find us
-on the mailing lists or IRC.  Details on contact information are in
-the :ref:`project-details-and-contact`.
+You can help us fix problems by opening an issue or a pull request.
+Where to do that is in the :ref:`project-details-and-contact`.
 
