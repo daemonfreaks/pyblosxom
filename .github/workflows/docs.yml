@@ -41,6 +41,9 @@ jobs:
 
   deploy:
     needs: build
+    # A run started by hand can be pointed at any branch.  Only master
+    # is published; on another branch the run stops after the build.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     # Only this job may publish: pages to deploy, id-token to prove to
     # GitHub Pages that the deployment comes from this workflow.
