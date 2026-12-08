@@ -188,7 +188,9 @@ script or the ``pyblosxom-cmd`` script::
 
     % ./pyblosxom.cgi test
 
-or::
+or:
+
+.. code-block:: text
 
     $ pyblosxom-cmd test --config ./newblog/
     pyblosxom-cmd version 1.5 dev
