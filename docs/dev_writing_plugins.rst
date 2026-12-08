@@ -195,21 +195,22 @@ or:
 .. code-block:: text
 
     $ pyblosxom-cmd test --config ./newblog/
-    pyblosxom-cmd version 1.5 dev
-    Adding ./newblog/ to sys.path....
+    pyblosxom-cmd version 2.0.0
+    Inserting ./newblog/ to beginning of sys.path....
     Trying to import the config module....
     System Information
     ==================
-    
-    - pyblosxom:    1.5 dev
-    - sys.version:  2.6.4 (r264:75706, Dec  7 2009, 18:45:15)  [GCC 4.4.1]
+
+    - pyblosxom:    2.0.0
+    - sys.version:  3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]
     - os.name:      posix
-    - codebase:     /home/willg/projects/pyblosxom/trunk/pyblosxom
+    - codebase:     /home/joe/venvs/pyblosxom/lib/python3.12/site-packages
 
     Checking config.py file
     =======================
-    - properties set: 21
-    - datadir '/home/willg/projects/pyblosxom/testing/newblog/entries' exists.
+    - properties set: 18
+    - datadir '/home/joe/newblog/entries' exists.
+    - flavourdir '/home/joe/newblog/flavours' exists.
 
     Checking plugin configuration
     =============================
@@ -505,5 +506,5 @@ For example, this adds a command to print command line arguments::
 Executing the command looks like this::
 
     % pyblosxom-cmd printargs --config /path/to/config.py/dir a b c
-    pyblosxom-cmd version 1.5
+    pyblosxom-cmd version 2.0.0
     a b c

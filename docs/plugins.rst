@@ -28,15 +28,10 @@ Finding plugins
 As of 1.5, Pyblosxom comes with a core set of plugins.  Documentation
 for these plugins is in :ref:`part-two`.
 
-Not all plugins come with Pyblosxom.  You can find more plugins in the
-plugin registry on the `website`_.
-
-Additionally, some people write plugins, but never register with the
-plugin registry. Sometimes this is because the author doesn't feel the
-plugin is finished for public consumption. Even so, it might meet your
-needs. The best way to find these plugins is to ask on the
-pyblosxom-users mailing list for a plugin that has the functionality
-you desire.
+Not all plugins come with Pyblosxom.  The original project keeps a
+plugin registry on its `website`_.  The plugins there were written for
+Pyblosxom 1.5 and earlier, which ran on Python 2, so expect to have to
+port a plugin from the registry before it works with this version.
 
 .. _website: https://pyblosxom.github.io/
 

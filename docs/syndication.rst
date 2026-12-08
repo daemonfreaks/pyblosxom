@@ -125,4 +125,5 @@ feed is valid and fixing bugs in your feed content.
 
 .. _Feed Validation Service: https://validator.w3.org/feed/
 
-Additionally, feel free to ask on the pyblosxom-users mailing list.
+Additionally, feel free to ask in the `issue tracker
+<https://github.com/daemonfreaks/pyblosxom/issues>`_.
