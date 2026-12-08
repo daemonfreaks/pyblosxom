@@ -31,7 +31,7 @@ Python.
 
 .. _original Pyblosxom project: https://github.com/pyblosxom/pyblosxom
 .. _issue tracker: https://github.com/daemonfreaks/pyblosxom/issues
-.. _old website: http://pyblosxom.github.com/
+.. _old website: https://pyblosxom.github.io/
 
 
 What is Pyblosxom
@@ -41,7 +41,7 @@ Pyblosxom is a lightweight blog system.  It was originally a Python
 clone of `Blosxom`_ but has since evolved into a blog system of its
 own reminiscent of `Blosxom`_.
 
-.. _Blosxom: http://www.blosxom.com/
+.. _Blosxom: https://www.blosxom.com/
 
 Pyblosxom focuses on three things:
 

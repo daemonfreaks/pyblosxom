@@ -86,7 +86,7 @@ your ``config.py`` file.
 
 For more information, look at the `RSS 0.9.1 spec`_.
 
-.. _RSS 0.9.1 spec: http://my.netscape.com/publish/formats/rss-spec-0.91.html
+.. _RSS 0.9.1 spec: https://www.rssboard.org/rss-0-9-1-netscape
 
 
 
@@ -100,7 +100,7 @@ you need to adjust.
 
 For more information on RSS 2.0, see the `RSS 2.0 spec`_.
 
-.. _RSS 2.0 spec: http://blogs.law.harvard.edu/tech/rss
+.. _RSS 2.0 spec: https://cyber.harvard.edu/rss/rss.html
 
 
 
@@ -113,16 +113,16 @@ templates you need to adjust.
 
 For more information on Atom, see the `Atom spec`_.
 
-.. _Atom spec: http://atomenabled.org/
+.. _Atom spec: https://datatracker.ietf.org/doc/html/rfc4287
 
 
 
 Debugging your feeds
 ====================
 
-`FeedValidator`_ is a useful tool for figuring out whether your
+The W3C `Feed Validation Service`_ is a useful tool for figuring out whether your
 feed is valid and fixing bugs in your feed content.
 
-.. _FeedValidator: http://feedvalidator.org/
+.. _Feed Validation Service: https://validator.w3.org/feed/
 
 Additionally, feel free to ask on the pyblosxom-users mailing list.

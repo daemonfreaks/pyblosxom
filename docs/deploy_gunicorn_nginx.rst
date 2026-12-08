@@ -6,8 +6,8 @@ Summary
 =======
 
 This page explains how to deploy your Pyblosxom blog on an
-`Ubuntu <http://www.ubuntu.com/>`_ web server using
-`Gunicorn <http://gunicorn.org/>`_ and `Nginx <http://nginx.org/>`_.
+`Ubuntu <https://ubuntu.com/>`_ web server using
+`Gunicorn <https://gunicorn.org/>`_ and `Nginx <https://nginx.org/>`_.
 
 These instructions have been tested on Ubuntu 14.04, but should also work on
 other versions of Ubuntu and on other Debian- and Ubuntu-based operating
@@ -192,7 +192,7 @@ Nginx:
    sudo service nginx restart
 
 Now if you put, say, an image file at ``/var/www/static/image.jpeg`` then it'll
-be available to web browsers at http://static.example.com/image.jpeg. To use
+be available to web browsers at ``http://static.example.com/image.jpeg``. To use
 this image in one of your blog posts, you might put an ``img`` tag like this
 in the entry file:
 

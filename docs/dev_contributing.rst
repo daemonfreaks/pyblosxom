@@ -38,7 +38,7 @@ Create a new branch off of master for any new work that you do.
 When you want to send it upstream, create a pull request.
 
 If you need help with this process, `see the GitHub documentation
-<http://help.github.com/>`_.
+<https://docs.github.com/>`_.
 
 
 If you don't have a GitHub account
@@ -70,7 +70,7 @@ Then attach that ``.patch`` file to an issue in the `issue tracker
 Code conventions
 ================
 
-Follow `PEP-8 <http://www.python.org/dev/peps/pep-0008/>`_.
+Follow `PEP-8 <https://peps.python.org/pep-0008/>`_.
 
 Continuous integration checks the code with `ruff
 <https://docs.astral.sh/ruff/>`_, and the check has to pass.
@@ -118,5 +118,5 @@ Documentation
 New features should come with appropriate changes to the documentation.
 
 Documentation is in the ``docs/`` directory, written using
-`restructured text <http://docutils.sourceforge.net/rst.html>`_, and
-built with `Sphinx <http://sphinx.pocoo.org/>`_.
+`restructured text <https://docutils.sourceforge.io/rst.html>`_, and
+built with `Sphinx <https://www.sphinx-doc.org/>`_.

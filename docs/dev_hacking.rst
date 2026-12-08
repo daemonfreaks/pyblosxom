@@ -34,9 +34,9 @@ This requires:
 * `PasteScript`_, the command-line frontend for the Python Paste web
   development utilities
 
-.. _git: http://git-scm.com/
+.. _git: https://git-scm.com/
 .. _pytest: https://docs.pytest.org/
-.. _PasteScript: http://pypi.python.org/pypi/PasteScript
+.. _PasteScript: https://pypi.org/project/PasteScript/
 
 Installation
 ============

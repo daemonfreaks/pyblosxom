@@ -106,7 +106,7 @@ Deployment
    otherwise. When it all works, set it to 0.
 
    Change ``/myblog`` to the url path you want your blog to live at.
-   If you want it at root node (like http://yourhost.com/ ), set it to ``/``.
+   If you want it at root node (like ``http://yourhost.com/``), set it to ``/``.
 
    Select any not used port number.
 
@@ -128,4 +128,4 @@ Deployment
    Any time you make changes to Pyblosxom (update, add plugins, change
    configuration), you'll have to force-reload configuration of Lighttpd.
 
-.. _`Lighttpd docs`: http://redmine.lighttpd.net/projects/lighttpd/wiki/Docs:ConfigurationOptions#mod_fastcgi-fastcgi
+.. _`Lighttpd docs`: https://redmine.lighttpd.net/projects/lighttpd/wiki/Mod_fastcgi
