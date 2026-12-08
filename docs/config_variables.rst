@@ -257,7 +257,7 @@ Blog configuration
 
 
    .. _tutorial on encoding: https://www.w3.org/International/tutorials/tutorial-char-enc/
-   .. _IANA charset registry: http://www.iana.org/assignments/character-sets
+   .. _IANA charset registry: https://www.iana.org/assignments/character-sets
 
 
 .. py:data:: locale
