@@ -1,0 +1,17 @@
+# Dependabot keeps the GitHub Actions used by the workflows up to date.
+# The workflows pin each action to a commit SHA, so nothing moves to a
+# new release unless a pull request changes the SHA.
+#
+# Python packages are not covered: the project has no runtime
+# dependencies, and the ruff version in tests.yml is pinned on purpose
+# and updated by hand, together with CONTRIBUTING.rst.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # One pull request for all actions, not one per action.
+    groups:
+      actions:
+        patterns: ["*"]
