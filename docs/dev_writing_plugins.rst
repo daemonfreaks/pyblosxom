@@ -184,7 +184,9 @@ Pyblosxom allows users to test their configuration and installation from
 the console.
 
 You can test using either the ``pyblosxom.cgi``
-script or the ``pyblosxom-cmd`` script::
+script or the ``pyblosxom-cmd`` script:
+
+.. code-block:: text
 
     % ./pyblosxom.cgi test
 
