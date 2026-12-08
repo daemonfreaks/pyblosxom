@@ -22,10 +22,10 @@ Pyblosxom
 
 .. data:: __version__
 
-   Pyblosxom version as a string.  Conforms to `PEP-386
-   <http://www.python.org/dev/peps/pep-0386/>`_.
+   Pyblosxom version as a string.  Conforms to `PEP 440
+   <https://peps.python.org/pep-0440/>`_.
 
-   For example ``"1.5"``.
+   For example ``"2.0.0"``.
 
 
 Pyblosxom.pyblosxom

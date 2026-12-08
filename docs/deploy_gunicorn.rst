@@ -6,7 +6,7 @@ Summary
 =======
 
 If you want to run your Pyblosxom blog locally for development or testing you
-can run it in a terminal using `Gunicorn <http://gunicorn.org/>`_.
+can run it in a terminal using `Gunicorn <https://gunicorn.org/>`_.
 
 .. seealso::
 
@@ -26,7 +26,7 @@ run this command in a terminal:
    sudo apt-get install gunicorn
 
 If you're on a different operating system, see the
-`Gunicorn <http://gunicorn.org/>`_ website for install instructions.
+`Gunicorn <https://gunicorn.org/>`_ website for install instructions.
 
 Deployment
 ==========
@@ -40,7 +40,7 @@ terminal:
 
 Replace ``~/blog`` with the path to your blog's directory.
 
-Open http://127.0.0.1:8000/ in a web browser to see your blog, it's that easy!
+Open ``http://127.0.0.1:8000/`` in a web browser to see your blog, it's that easy!
 
 The ``--log-file -`` makes Gunicorn print any errors from Pyblosxom to the
 terminal.

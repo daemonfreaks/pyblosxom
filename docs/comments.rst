@@ -29,7 +29,7 @@ Cons:
 
 If this is interesting to you, `sign up for a Disqus account`_.
 
-.. _sign up for a Disqus account: http://disqus.com/
+.. _sign up for a Disqus account: https://disqus.com/
 
 
 Writing your own comments plugin

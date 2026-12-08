@@ -225,8 +225,8 @@ Blog configuration
    refer to `ISO 639-3`_, which is a super set of ISO 639-2 and
    contains languages used thousands of years ago.
 
-   .. _ISO 639-2: http://en.wikipedia.org/wiki/List_of_ISO_639-2_codes
-   .. _ISO 639-3: http://www.sil.org/iso639-3/
+   .. _ISO 639-2: https://en.wikipedia.org/wiki/List_of_ISO_639-2_codes
+   .. _ISO 639-3: https://iso639-3.sil.org/
 
 
 .. py:data:: blog_encoding
@@ -256,7 +256,7 @@ Blog configuration
    charset registry`_ for a complete list of encoding names.
 
 
-   .. _tutorial on encoding: http://www.w3.org/International/tutorials/tutorial-char-enc/
+   .. _tutorial on encoding: https://www.w3.org/International/tutorials/tutorial-char-enc/
    .. _IANA charset registry: http://www.iana.org/assignments/character-sets
 
 
@@ -271,10 +271,10 @@ Blog configuration
    using en_US or en_UK.
 
    A listing of language codes is at
-   http://ftp.ics.uci.edu/pub/ietf/http/related/iso639.txt
+   https://www.loc.gov/standards/iso639-2/php/code_list.php
 
    A listing of country codes is at:
-   http://userpage.chemie.fu-berlin.de/diverse/doc/ISO_3166.html
+   https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2
 
    For example, if you wanted to set the locale to the Dutch language in
    the Netherlands you'd set locale to::

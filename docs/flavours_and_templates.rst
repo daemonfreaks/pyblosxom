@@ -138,7 +138,7 @@ flavours.
 This structure also makes it easier to use flavour packs found in the
 flavour registry on the `Pyblosxom website`_.
 
-.. _Pyblosxom website: http://pyblosxom.github.com/
+.. _Pyblosxom website: https://pyblosxom.github.io/
 
 
 
@@ -306,13 +306,13 @@ There is a flavour registry on the `Pyblosxom website`_.  You can find
 flavours here that have been created by other people and submit
 flavours that you've created and want to share.
 
-.. _Pyblosxom website: http://pyblosxom.github.com/
+.. _Pyblosxom website: https://pyblosxom.github.io/
 
 Additionally, you can use flavours from `Blosxom`_ and themes from
 `WordPress`_ after spending some time converting them.
 
-.. _Blosxom: http://www.blosxom.com/
-.. _WordPress: http://wordpress.org/
+.. _Blosxom: https://www.blosxom.com/
+.. _WordPress: https://wordpress.org/
 
 The order of overiding works like this:
 

@@ -12,18 +12,17 @@ installing and using Pyblosxom with Paste.
 
 This installation assumes you have some understanding of Python Paste.
 If this doesn't sound like you, then you can read up on Paste on the
-`Paste website`_ or the `Wikipedia page`_.
+`Paste website`_.
 
 
-.. _Paste website: http://pythonpaste.org/
-.. _Wikipedia page: http://en.wikipedia.org/wiki/Python_Paste
+.. _Paste website: https://pythonpaste.readthedocs.io/
 
 Dependencies
 ============
 
 You'll need:
 
-* Python Paste which can be found at http://pythonpaste.org/
+* Python Paste which can be found at https://pythonpaste.readthedocs.io/
 
   Install it into your virtual environment with ``pip``::
 
@@ -60,7 +59,7 @@ The ``[server:main]`` section dictates how Paste is serving your
 blog.  See the `Paste documentation`_ for more details on this
 section.
 
-.. _Paste documentation: http://pythonpaste.org/
+.. _Paste documentation: https://pythonpaste.readthedocs.io/
 
 
 The ``[app:main]`` section specifies the Pyblosxom WSGI application
