@@ -209,12 +209,8 @@ or:
     Checking config.py file
     =======================
     - properties set: 18
-    - datadir
-      '/home/joe/newblog/entries'
-      exists.
-    - flavourdir
-      '/home/joe/newblog/flavours'
-      exists.
+    - datadir '/home/joe/newblog/entries' exists.
+    - flavourdir '/home/joe/newblog/flavours' exists.
 
     Checking plugin configuration
     =============================
