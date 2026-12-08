@@ -2,9 +2,12 @@
 # The workflows pin each action to a commit SHA, so nothing moves to a
 # new release unless a pull request changes the SHA.
 #
-# Python packages are not covered: the project has no runtime
-# dependencies, and the ruff version in tests.yml is pinned on purpose
-# and updated by hand, together with CONTRIBUTING.rst.
+# It also keeps Sphinx, which builds the manual, up to date
+# (docs/requirements.txt).
+#
+# Nothing else is covered: the project has no runtime dependencies, and
+# the ruff version in tests.yml is pinned on purpose and updated by
+# hand, together with CONTRIBUTING.rst.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -15,3 +18,7 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: "pip"
+    directory: "/docs"
+    schedule:
+      interval: "weekly"

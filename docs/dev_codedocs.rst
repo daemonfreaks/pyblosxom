@@ -1,4 +1,9 @@
-.. highlight:: python
+.. The docstrings below hold literal blocks that are not Python (template
+   variables, a regular expression).  "default" highlights a block as
+   Python when it parses as Python and leaves it alone otherwise;
+   "python" would warn about each of them.
+
+.. highlight:: default
    :linenothreshold: 5
 
 ==================
@@ -34,6 +39,13 @@ Pyblosxom.tools
 ===============
 
 .. automodule:: Pyblosxom.tools
+   :members:
+
+
+Pyblosxom.forms
+===============
+
+.. automodule:: Pyblosxom.forms
    :members:
 
 

@@ -1,0 +1,9 @@
+# What it takes to build the manual:
+#
+#     pip install -r docs/requirements.txt
+#     python -m sphinx -b html -W --keep-going -n docs docs/_build/html
+#
+# The version is pinned so that a new Sphinx release cannot fail a pull
+# request that did not touch the documentation.  Dependabot proposes
+# the updates.
+sphinx==9.1.1

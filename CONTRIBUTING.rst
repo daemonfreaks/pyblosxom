@@ -53,6 +53,17 @@ pass::
 The rules are in ``pyproject.toml``: the ones that catch bugs (unused
 names, syntax errors, common mistakes), not style rules.
 
+The manual in ``docs/`` is built with `Sphinx
+<https://www.sphinx-doc.org/>`_.  CI builds it on every pull request,
+with the Sphinx version in ``docs/requirements.txt``, and the build
+has to finish without a warning::
+
+    pip install -r docs/requirements.txt
+    python -m sphinx -b html -W --keep-going -n docs docs/_build/html
+
+The pages are then in ``docs/_build/html``.  The pinned Sphinx version
+may need a newer Python than Pyblosxom itself does.
+
 
 Tests come first
 ================
@@ -106,7 +117,8 @@ Pull requests
 * Write the pull request description, commit messages and code comments
   in English.
 * Write the tests first, as described above.
-* CI must pass: the tests on Python 3.11 to 3.14, and ``ruff check``.
+* CI must pass: the tests on Python 3.11 to 3.14, ``ruff check``, and
+  the build of the manual.
 * Do not add runtime dependencies without discussing it in an issue
   first.
 * Update the documentation in ``docs/`` when you change or add a
