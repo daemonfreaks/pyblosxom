@@ -157,13 +157,15 @@ Requirements
 How to install Pyblosxom
 ========================
 
-Nothing has been released from this version yet, and the ``pyblosxom``
+Releases are published on GitHub
+(https://github.com/daemonfreaks/pyblosxom/releases).  The ``pyblosxom``
 package on PyPI belongs to the original project and holds only the old
-Python 2 releases.  Install from GitHub into a virtual environment::
+Python 2 releases.  Install from GitHub into a virtual environment,
+naming the tag of the release::
 
     python3 -m venv ~/venvs/pyblosxom
     source ~/venvs/pyblosxom/bin/activate
-    pip install 'git+https://github.com/daemonfreaks/pyblosxom.git@master'
+    pip install 'git+https://github.com/daemonfreaks/pyblosxom.git@v2.0.0'
 
 If you're installing for the first time, be sure to read Installing
 Pyblosxom in the manual (``INSTALL`` if you're looking at the source).

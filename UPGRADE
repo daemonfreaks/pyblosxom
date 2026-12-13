@@ -37,10 +37,13 @@ belongs to the original project and ends at 1.5.3.
 If Pyblosxom is installed in a virtual environment, activate it
 first.  Then install the new version over the old one::
 
-    pip install --upgrade 'git+https://github.com/daemonfreaks/pyblosxom.git@master'
+    pip install --upgrade 'git+https://github.com/daemonfreaks/pyblosxom.git@v2.0.0'
 
-To install a release instead of the current state of ``master``, put
-its tag in place of ``master``, for example ``v2.0.0``.
+``v2.0.0`` is the tag of the release; put the tag of the release you
+want in its place.  The releases are listed at
+https://github.com/daemonfreaks/pyblosxom/releases.  To install the
+current state of development instead, put ``master`` in place of the
+tag.
 
 Coming from Pyblosxom 1.5, which runs on Python 2, there is nothing
 to upgrade in place: make a new virtual environment with Python 3.11
