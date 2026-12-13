@@ -4,8 +4,8 @@
 
 .. _whatsnew:
 
-What's new in 2.0.0 (not released yet)
-======================================
+What's new in 2.0.0 (December 2026)
+===================================
 
 This is the first release for Python 3.  It is a release of this
 fork (https://github.com/daemonfreaks/pyblosxom), like 1.5.4; the
@@ -22,7 +22,7 @@ Pertinent to users:
 2. Pyblosxom is installed from GitHub with pip, preferably into a
    virtual environment::
 
-       pip install 'git+https://github.com/daemonfreaks/pyblosxom.git@master'
+       pip install 'git+https://github.com/daemonfreaks/pyblosxom.git@v2.0.0'
 
    There is no release of this fork on PyPI; ``pip install pyblosxom``
    gets the old 1.5.3.  ``setup.py`` and ``bin/pyblosxom-cmd`` are
@@ -175,6 +175,16 @@ Pertinent to users:
     plugin); a ``timetuple`` that an entry parser or a ``postformat``
     callback sets is not used for this.
 
+24. comments plugin: its flavour templates, ``comments.js`` and
+    ``compact_comments.sh`` are not installed with Pyblosxom.  Get
+    them from the repository on GitHub, at the tag of the release
+    (``docs/_static/plugins/comments/``), or from the source tarball.
+    See "Related files" in the plugin documentation.
+
+25. The manual is at https://daemonfreaks.github.io/pyblosxom/.  It
+    is the manual of the ``master`` branch, so it can describe
+    things that are not in the latest release yet.
+
 Pertinent to plugin and flavour authors:
 ----------------------------------------
 
@@ -239,6 +249,9 @@ Pertinent to developers:
    Actions also runs ``ruff check`` (the rules that catch bugs; the
    configuration is in ``pyproject.toml``) and shows the test
    coverage.  See ``CONTRIBUTING.rst``.
+
+6. GitHub Actions builds the manual with Sphinx, with warnings as
+   errors, and publishes it from ``master`` with GitHub Pages.
 
 
 What's new in 1.5.4 (December 2026)

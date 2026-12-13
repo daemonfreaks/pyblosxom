@@ -6,8 +6,7 @@ Supported versions
 ==================
 
 Pyblosxom is maintained by volunteers.  Only the latest state of the
-``master`` branch and the latest 2.x release (once one has been
-released) receive security fixes.
+``master`` branch and the latest 2.x release receive security fixes.
 
 The 1.5.x line (Python 2, branch ``Pyblosxom-1.5``, last release 1.5.4)
 is no longer maintained and gets no fixes, security fixes included.

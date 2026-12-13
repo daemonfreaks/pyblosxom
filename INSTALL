@@ -107,7 +107,8 @@ of the repository.
 Installation
 ============
 
-Nothing has been released from this version of Pyblosxom yet, and the
+Releases of Pyblosxom are published on GitHub
+(https://github.com/daemonfreaks/pyblosxom/releases).  The
 ``pyblosxom`` package on PyPI belongs to the original project and holds
 only the old Python 2 releases.  Don't install it from PyPI.  Install
 Pyblosxom from GitHub with `pip`_ instead.
@@ -183,9 +184,12 @@ To install:
 
 3. Install Pyblosxom into the activated virtual environment::
 
-      pip install 'git+https://github.com/daemonfreaks/pyblosxom.git@master'
+      pip install 'git+https://github.com/daemonfreaks/pyblosxom.git@v2.0.0'
 
-   To upgrade later, run the same command with ``--upgrade``.
+   ``v2.0.0`` is the tag of the release.  To upgrade later, run the
+   command with ``--upgrade`` and the tag of the newer release; the
+   releases are listed at
+   https://github.com/daemonfreaks/pyblosxom/releases.
 
 That's it!  You can move on to :ref:`Creating a blog` now.
 
