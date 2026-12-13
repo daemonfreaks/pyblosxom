@@ -107,7 +107,8 @@ of the repository.
 Installation
 ============
 
-Nothing has been released from this version of Pyblosxom yet, and the
+Releases of Pyblosxom are published on GitHub
+(https://github.com/daemonfreaks/pyblosxom/releases).  The
 ``pyblosxom`` package on PyPI belongs to the original project and holds
 only the old Python 2 releases.  Don't install it from PyPI.  Install
 Pyblosxom from GitHub with `pip`_ instead.
